@@ -528,8 +528,8 @@ const STAGES = [
   { key: 'stopped', label: 'Stopped' },
 ];
 const ANGLE_STATUS = ['Idea', 'Testing', 'Winning', 'Paused', 'Killed'];
-const DEFAULT_TAGS = ['Problem solving', 'Wow factor', 'Scroll stopper'];
-const TAG_HUES = { 'problem solving': 210, 'wow factor': 275, 'scroll stopper': 335 };
+const DEFAULT_TAGS = ['Problem Solving', 'Scroll Stopper', 'Insecurity Trigger'];
+const TAG_HUES = { 'problem solving': 210, 'scroll stopper': 335, 'insecurity trigger': 25, 'wow factor': 275 };
 function tagHue(t) {
   const k = String(t).toLowerCase();
   if (TAG_HUES[k] != null) return TAG_HUES[k];
@@ -590,7 +590,7 @@ const pn = v => v >= 0 ? 'pos' : 'negv';
 function defaultDefaults() {
   return { mode: 'aggregator', orders: 1000, cac: null, deliveryPct: 35, rto: 65, shipping: 0, shippingBasis: 'all', packaging: 0 };
 }
-function emptyData() { return { version: 1, settings: { defaults: defaultDefaults(), tags: DEFAULT_TAGS.slice() }, products: [], scratch: exampleCalc() }; }
+function emptyData() { return { version: 1, settings: { defaults: defaultDefaults(), tags: DEFAULT_TAGS.slice(), tagsV: 2 }, products: [], scratch: exampleCalc() }; }
 function calcFrom(d) {
   return { mode: d.mode, aov: null, orders: d.orders, cac: d.cac, deliveryPct: d.deliveryPct, cogs: null, shipping: d.shipping, shippingBasis: d.shippingBasis, rto: d.rto, packaging: d.packaging };
 }
@@ -619,6 +619,16 @@ function normalize(d) {
     p.tags = Array.isArray(p.tags) ? p.tags.filter(t => typeof t === 'string' && t.trim()) : [];
   }
   if (!Array.isArray(d.settings.tags)) d.settings.tags = DEFAULT_TAGS.slice();
+  if ((d.settings.tagsV || 1) < 2) { // switch to the new default tag set (once)
+    const ren = { 'problem solving': 'Problem Solving', 'scroll stopper': 'Scroll Stopper', 'insecurity trigger': 'Insecurity Trigger' };
+    const fix = t => ren[String(t).toLowerCase()] || t;
+    const uniq = a => a.filter((t, i) => a.indexOf(t) === i);
+    for (const p of d.products) p.tags = uniq(p.tags.map(fix));
+    const wowUsed = d.products.some(p => p.tags.some(t => t.toLowerCase() === 'wow factor'));
+    const rest = d.settings.tags.map(fix).filter(t => !DEFAULT_TAGS.includes(t) && (wowUsed || t.toLowerCase() !== 'wow factor'));
+    d.settings.tags = uniq([...DEFAULT_TAGS, ...rest]);
+    d.settings.tagsV = 2;
+  }
   for (const p of d.products) for (const t of p.tags) if (!d.settings.tags.includes(t)) d.settings.tags.push(t);
   // manual order inside each column (older data without an order: newest first)
   for (const s of STAGES) {
