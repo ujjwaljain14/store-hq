@@ -549,7 +549,7 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 
 <!-- Source of the GitHub Actions workflow the Reels tab installs into the data repo -->
 <script type="text/plain" id="reelsWorkflowSrc">
-# Store HQ reels downloader (v2). Installed by the Reels tab in Store HQ.
+# Store HQ reels downloader (v3). Installed by the Reels tab in Store HQ.
 # The page starts this with a list of Instagram links. It downloads them,
 # pushes the videos to a temporary branch "reels-<id>", and the page fetches
 # them and deletes that branch. Optional secret IG_COOKIES = cookies.txt of a
@@ -567,6 +567,11 @@ on:
         description: Instagram links, separated by spaces or new lines
         required: true
         type: string
+      use_cookies:
+        description: Use the IG_COOKIES login (Store HQ sends false to download without it)
+        required: false
+        default: 'true'
+        type: string
 permissions:
   contents: write
 jobs:
@@ -576,6 +581,7 @@ jobs:
     env:
       REQ_ID: ${{ inputs.request_id }}
       LINKS: ${{ inputs.links }}
+      USE_COOKIES: ${{ inputs.use_cookies }}
     steps:
       - name: Install downloader
         run: |
@@ -630,7 +636,7 @@ jobs:
               targets = list(pool.map(lambda u: resolve_share(u) if "/share/" in u else u, links))
 
           cookies = None
-          raw = os.environ.get("IG_COOKIES", "").strip()
+          raw = os.environ.get("IG_COOKIES", "").strip() if os.environ.get("USE_COOKIES") != "false" else ""
           if raw:
               lines = []
               for ln in raw.splitlines():
@@ -1944,7 +1950,8 @@ function formCfg() {
    the branch. Nothing is added to the data branch except the workflow file. */
 const REELS_WF = 'storehq-reels.yml';
 const REELS_WF_PATH = '.github/workflows/' + REELS_WF;
-const R = { text: '', wf: null, wfSha: null, wfErr: '', checking: false, installing: false, job: null, clock: null };
+let _rc = true; try { _rc = localStorage.getItem('storehq.reels.cookies') !== '0'; } catch {}
+const R = { cookies: _rc, text: '', wf: null, wfSha: null, wfErr: '', checking: false, installing: false, job: null, clock: null };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtMB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 function reelsWorkflowText() { return $('#reelsWorkflowSrc').textContent.replace(/^\n/, ''); }
@@ -2034,7 +2041,7 @@ async function reelsStart(retry = false) {
   const c = gh.cfg(), branch = 'reels-' + id;
   try {
     let r = await ghApi(`/actions/workflows/${REELS_WF}/dispatches`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: c.branch || 'main', inputs: { request_id: id, links: links.join('\n') } }) });
+      body: JSON.stringify({ ref: c.branch || 'main', inputs: Object.assign({ request_id: id, links: links.join('\n') }, R.cookies ? {} : { use_cookies: 'false' }) }) });
     if (!r.ok) throw new Error(r.status === 404 && R.wf !== 'ok' ? 'The downloader is not installed in your data repo yet. Use the setup steps below.' : await reelsErr(r, 'Actions: Read and write'));
     let run = null;
     if (r.status === 200) { try { const j = await r.json(); if (j.workflow_run_id) run = { id: j.workflow_run_id }; } catch {} }
@@ -2137,7 +2144,7 @@ function reelsDoneHTML(j, runLink) {
       <button class="btn" data-act="reels-copy-fails">Copy failed links</button></div>` : ''}
     ${nf ? `<div class="rfail">${j.fails.map(f => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a><br>${esc(f.error || 'Failed')}</div>`).join('')}
       ${loginFail && !j.cookies ? `<div><b>Tip:</b> Instagram usually blocks downloads that aren't logged in. Add the <code>IG_COOKIES</code> secret (setup step 3 below) and try again.</div>` : ''}
-      ${loginFail && j.cookies ? `<div><b>Tip:</b> Instagram may have logged out the session in <code>IG_COOKIES</code>. Export fresh cookies and update the secret.</div>` : ''}
+      ${loginFail && j.cookies ? `<div><b>Tip:</b> Instagram may have logged out the session in <code>IG_COOKIES</code>. Export fresh cookies and update the secret, or untick “Use my Instagram login” above and retry.</div>` : ''}
       ${runLink ? `<div>${runLink}</div>` : ''}</div>` : ''}
   </div>`;
 }
@@ -2178,6 +2185,7 @@ function viewReels() {
       <button class="btn ghost" data-act="reels-clear" ${R.text ? '' : 'hidden'}>Clear</button>
       <span class="mute" id="reelsCount">${reelsCountText()}</span>
     </div>
+    <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px"><input type="checkbox" id="reelsCookies" ${R.cookies ? 'checked' : ''}> Use my Instagram login (IG_COOKIES). Untick to download without it.</label>
   </section>
   <div id="reelsJob" class="narrow">${reelsJobHTML()}</div>
   <div id="reelsSetup">${reelsSetupHTML()}</div>`;
@@ -2244,6 +2252,7 @@ document.addEventListener('input', e => {
   if (el.hasAttribute('data-rerender')) render(); else updateDerived();
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'reelsCookies') { R.cookies = e.target.checked; try { localStorage.setItem('storehq.reels.cookies', R.cookies ? '1' : '0'); } catch {} if (!R.cookies && R.wf === 'outdated') toast('Tap “Update downloader” below once so this option works', 'error'); return; }
   if (e.target.id === 'boardTag') { S.boardTag = e.target.value; filterBoard(); return; }
   if (e.target.id === 'importFile') {
     const file = e.target.files[0]; if (!file) return;
