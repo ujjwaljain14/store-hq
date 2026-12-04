@@ -43,6 +43,31 @@ On every other device (phone, laptop), do step 4 once. The token is stored only 
 - **Save** (or Ctrl/Cmd + S) commits to GitHub. Unsaved edits survive a page refresh.
 - If you saved from another device in between, you'll be asked whether to keep yours or load theirs.
 - **History / undo:** Settings → "View change history on GitHub". Every save is a commit you can revert.
+- **Reels tab:** paste Instagram links and download them all at once (setup below).
+
+## Reels: download Instagram reels in bulk
+The **Reels** tab downloads many Instagram reels at once. Paste the links, hit **Download all**, and
+about 30–60 seconds later the videos appear on the page, ready to save. On a phone, **Save all** opens the
+share sheet so you can save them straight to Photos.
+
+How it works: the page starts a GitHub Actions job in your **data repo**. The job downloads the videos with
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) and pushes them to a temporary `reels-…` branch. The page fetches
+them and deletes the branch. Nothing is added to `main` apart from the workflow file itself.
+
+One-time setup (the Reels tab walks you through it):
+1. **Token permissions:** edit your fine-grained token and add **Actions: Read and write** and
+   **Workflows: Read and write** (keep *Contents: Read and write*). The token value doesn't change.
+2. **Install the downloader:** click *Install downloader* in the Reels tab. It adds
+   `.github/workflows/storehq-reels.yml` to the data repo. If you'd rather not give the token the
+   *Workflows* permission, use *Copy the file* and create it on GitHub by hand.
+3. **Instagram login (strongly recommended):** Instagram blocks most logged-out downloads from GitHub's servers.
+   In a browser logged in to Instagram, export your instagram.com cookies (e.g. with the *Get cookies.txt LOCALLY*
+   extension). Add the whole text as a repository secret named `IG_COOKIES` in the data repo
+   (Settings → Secrets and variables → Actions). A spare account is safest. Refresh the secret when downloads
+   start failing with login errors.
+
+Each batch uses about 1 minute of Actions time (private repos get 2,000 free minutes a month).
+Only download reels you have the right to use.
 
 ## Calculator logic
 
