@@ -380,6 +380,10 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .reel video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000;display:block}
 .reel .rm{padding:7px 8px 7px 10px;display:flex;align-items:center;gap:6px;font-size:12px}
 .reel .rm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.rfail-bar{margin-top:14px}
+.rstate{font-size:11.5px;font-weight:650;margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--soft)}
+.rstate.rok{background:var(--good-soft)}
+.rstate.rbad{color:var(--warn);background:var(--warn-soft)}
 .rfail{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bad-soft);font-size:12.5px;word-break:break-word}
 .rfail a{font-weight:600}
 .rfail div+div{margin-top:8px}
@@ -2011,13 +2015,20 @@ async function reelsStepMsg(runId) {
     return (st && labels[st.name]) || 'Starting a GitHub server…';
   } catch { return 'Working…'; }
 }
-async function reelsStart() {
+// retry = true: re-send only the links that failed last time and keep the videos that already loaded.
+async function reelsStart(retry = false) {
   if (R.job && R.job.phase === 'run') return;
+  const prev = retry && R.job && R.job.phase === 'done' ? R.job : null;
+  if (prev) { // the failed links go back into the box, as if pasted
+    R.text = prev.fails.map(f => f.url).join('\n');
+    const ta = $('#reelsText'); if (ta) ta.value = R.text;
+  }
   const links = reelLinks(R.text);
   if (!links.length) { toast('Paste at least one Instagram link', 'error'); return; }
-  reelsReset();
+  const keep = prev ? prev.files : [];
+  if (prev) clearInterval(R.clock); else reelsReset();
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); // the workflow checks this format
-  const job = R.job = { id, links, phase: 'run', msg: 'Asking GitHub to start…', t0: Date.now(), runUrl: '', files: [], fails: [], error: '' };
+  const job = R.job = { id, links, allLinks: [...(prev ? prev.allLinks : []), ...links], phase: 'run', msg: 'Asking GitHub to start…', t0: Date.now(), runUrl: '', files: keep.slice(), fails: [], error: '', retry: !!prev };
   R.clock = setInterval(() => { const el = $('#reelsClock'); if (el) el.textContent = Math.round((Date.now() - job.t0) / 1000) + 's'; }, 1000);
   reelsPaint();
   const c = gh.cfg(), branch = 'reels-' + id;
@@ -2066,7 +2077,7 @@ async function reelsStart() {
         job.msg = `Fetching the videos… ${++done}`; reelsPaint();
       }
     }));
-    const order = u => job.links.indexOf(u);
+    const order = u => job.allLinks.indexOf(u);
     job.files.sort((a, b) => order(a.src) - order(b.src) || a.name.localeCompare(b.name));
     job.cookies = !!man.cookies;
     job.phase = 'done';
@@ -2109,16 +2120,22 @@ function reelsJobHTML() {
   const runLink = j.runUrl ? ` <a href="${esc(j.runUrl)}" target="_blank" rel="noopener">Run log ↗</a>` : '';
   if (j.phase === 'run') return `<div class="card"><div class="rprog"><span class="spin"></span><b>${esc(j.msg)}</b>
     <span class="mute"><span id="reelsClock">${Math.round((Date.now() - j.t0) / 1000)}s</span> · usually 30–60s</span></div></div>`;
-  if (j.phase === 'error') return `<div class="banner err" style="display:block"><b>Download failed.</b> ${esc(j.error)}${runLink}</div>`;
-  const n = j.files.length;
+  if (j.phase === 'error') return `<div class="banner err" style="display:block"><b>Download failed.</b> ${esc(j.error)}${runLink}</div>`
+    + (j.files.length ? reelsDoneHTML(j, runLink) : ''); // on a failed retry, the videos from before stay available
+  return reelsDoneHTML(j, runLink);
+}
+function reelsDoneHTML(j, runLink) {
+  const n = j.files.length, nf = j.fails.length;
   const loginFail = j.fails.some(f => /login|log in|logged|cookies|empty media|401|403|rate.?limit/i.test(f.error || ''));
   return `<div class="card">
-    <div class="card-h"><h3>${n} video${n === 1 ? '' : 's'} ready${j.fails.length ? `, ${j.fails.length} failed` : ''} <span class="mute" style="font-weight:500">in ${j.secs}s</span></h3>
+    <div class="card-h"><h3>${n} video${n === 1 ? '' : 's'} ready${nf ? `, ${nf} failed` : ''} <span class="mute" style="font-weight:500">${j.phase === 'done' ? `in ${j.secs}s` : ''}</span></h3>
       ${n ? `<button class="btn primary" data-act="reels-save-all">${I.dl || ''}Save all</button>` : ''}</div>
     ${n ? `<div class="reel-grid">${j.files.map((f, i) => `<div class="reel">
       ${f.blob.type.startsWith('image/') ? `<img src="${f.url}" alt="" style="width:100%;aspect-ratio:9/16;object-fit:cover">` : `<video src="${f.url}" controls playsinline preload="metadata"></video>`}
       <div class="rm"><span title="${esc(f.name)}">${fmtMB(f.size)} · ${esc(f.name)}</span><button class="btn sm" data-act="reels-save" data-i="${i}">Save</button></div></div>`).join('')}</div>` : ''}
-    ${j.fails.length ? `<div class="rfail">${j.fails.map(f => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a><br>${esc(f.error || 'Failed')}</div>`).join('')}
+    ${nf && j.phase === 'done' ? `<div class="row rfail-bar"><button class="btn primary" data-act="reels-retry">Retry ${nf} failed</button>
+      <button class="btn" data-act="reels-copy-fails">Copy failed links</button></div>` : ''}
+    ${nf ? `<div class="rfail">${j.fails.map(f => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a><br>${esc(f.error || 'Failed')}</div>`).join('')}
       ${loginFail && !j.cookies ? `<div><b>Tip:</b> Instagram usually blocks downloads that aren't logged in. Add the <code>IG_COOKIES</code> secret (setup step 3 below) and try again.</div>` : ''}
       ${loginFail && j.cookies ? `<div><b>Tip:</b> Instagram may have logged out the session in <code>IG_COOKIES</code>. Export fresh cookies and update the secret.</div>` : ''}
       ${runLink ? `<div>${runLink}</div>` : ''}</div>` : ''}
@@ -2131,8 +2148,9 @@ function reelsSetupHTML() {
     : R.wf === 'error' ? ''
     : `<button class="btn ${R.wf === 'missing' ? 'primary' : ''} sm" data-act="reels-install" ${R.installing ? 'disabled' : ''}>${R.installing ? 'Installing…' : R.wf === 'outdated' ? 'Update downloader' : 'Install downloader'}</button>`;
   const manual = `<a href="${reelsRepoWeb(`/new/${encodeURIComponent(c.branch || 'main')}?filename=${encodeURIComponent(REELS_WF_PATH)}`)}" target="_blank" rel="noopener">create the file on GitHub</a>`;
-  return `<details class="card rsetup narrow" ${R.wf === 'ok' ? '' : 'open'}>
-    <summary><span>Setup (one time)</span>${I.chev}</summary>
+  const state = { ok: ['✓ Installed', 'rok'], missing: ['Not installed yet', 'rbad'], outdated: ['Update available', 'rbad'], error: ['Problem, open to see', 'rbad'] }[R.wf];
+  return `<details class="card rsetup narrow">
+    <summary><span>Setup (one time)${state ? ` <span class="rstate ${state[1]}">${state[0]}</span>` : ''}</span>${I.chev}</summary>
     <ol class="rsteps">
       <li><b>Give your token two more permissions.</b> On GitHub open <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">your fine-grained tokens</a> → your Store HQ token → <i>Edit</i> → Repository permissions, and set
         <b>Actions: Read and write</b> and <b>Workflows: Read and write</b>. Keep <i>Contents: Read and write</i>. The token value doesn't change, so your devices stay connected.</li>
@@ -2173,13 +2191,19 @@ function reelsPaint() {
   $('#reelsJob', v).innerHTML = reelsJobHTML();
   const open = $('#reelsSetup details', v); const wasOpen = open && open.open;
   $('#reelsSetup', v).innerHTML = reelsSetupHTML();
-  if (open && R.wf === 'ok') $('#reelsSetup details', v).open = wasOpen;
+  if (wasOpen) $('#reelsSetup details', v).open = true; // closed by default, but keep it open if the user opened it
   const busy = R.job && R.job.phase === 'run';
   const b = $('[data-act="reels-start"]', v); if (b) { b.disabled = !!busy; b.textContent = busy ? 'Downloading…' : 'Download all'; }
   reelsCount();
 }
 Object.assign(actions, {
   'reels-start'() { reelsStart(); },
+  'reels-retry'() { reelsStart(true); },
+  async 'reels-copy-fails'() {
+    const urls = ((R.job && R.job.fails) || []).map(f => f.url).join('\n');
+    try { await navigator.clipboard.writeText(urls); toast('Failed links copied'); }
+    catch { toast('Could not copy. Your browser blocked the clipboard.', 'error'); }
+  },
   'reels-install'() { reelsInstall(); },
   'reels-recheck'() { R.wf = null; reelsPaint(); reelsCheck(); },
   'reels-clear'() { R.text = ''; render(); },
