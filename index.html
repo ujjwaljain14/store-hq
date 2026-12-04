@@ -545,7 +545,7 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 
 <!-- Source of the GitHub Actions workflow the Reels tab installs into the data repo -->
 <script type="text/plain" id="reelsWorkflowSrc">
-# Store HQ reels downloader (v1). Installed by the Reels tab in Store HQ.
+# Store HQ reels downloader (v2). Installed by the Reels tab in Store HQ.
 # The page starts this with a list of Instagram links. It downloads them,
 # pushes the videos to a temporary branch "reels-<id>", and the page fetches
 # them and deletes that branch. Optional secret IG_COOKIES = cookies.txt of a
@@ -584,18 +584,46 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
           "$RUNNER_TEMP/v/bin/python" - <<'PY'
           import hashlib, json, os, re, shutil, time
+          import urllib.error, urllib.parse, urllib.request
           from concurrent.futures import ThreadPoolExecutor
           import yt_dlp
 
+          POST_RE = re.compile(r"https?://(?:www\.)?instagram\.com/(?:(?!share/)[^/]+/)?(reels?|p|tv)/([\w-]+)$")
+
           def canon(u):  # one form per reel, so duplicates are downloaded once
               u = u.split("?")[0].split("#")[0].rstrip("/")
-              m = re.match(r"https?://(?:www\.)?instagram\.com/(?:(?!share/)[^/]+/)?(reels?|p|tv)/([\w-]+)$", u)
+              m = POST_RE.match(u)
               if not m:
                   return u
               return "https://www.instagram.com/%s/%s/" % ("reel" if m.group(1).startswith("reel") else m.group(1), m.group(2))
 
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          def resolve_share(u):
+              # instagram.com/share/... links answer non-browser requests with a redirect to the real post
+              try:
+                  req = urllib.request.Request(u, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})
+                  try:
+                      loc = urllib.request.build_opener(NoRedirect).open(req, timeout=20).headers.get("Location")
+                  except urllib.error.HTTPError as e:
+                      loc = e.headers.get("Location")
+                  if not loc:
+                      return None
+                  loc = urllib.parse.urljoin(u, loc)
+                  nxt = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("next")
+                  if "/accounts/login" in loc and nxt:
+                      loc = urllib.parse.urljoin(u, nxt[0])
+                  target = canon(loc)
+                  return target if POST_RE.match(target.rstrip("/")) else None
+              except Exception:
+                  return None
+
           links = list(dict.fromkeys(canon(m) for m in re.findall(
               r"https?://(?:www\.)?instagram\.com/[^\s,]+", os.environ["LINKS"])))[:50]
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              targets = list(pool.map(lambda u: resolve_share(u) if "/share/" in u else u, links))
 
           cookies = None
           raw = os.environ.get("IG_COOKIES", "").strip()
@@ -624,7 +652,9 @@ jobs:
               msg = re.sub(r"\s*\(caused by .*$", "", msg, flags=re.S)
               return msg.split(" If it is not,")[0].split(" Otherwise,")[0][:300]
 
-          def one(url):
+          def one(link, url):  # link = as sent by Store HQ, url = what is downloaded
+              if url is None:
+                  return {"url": link, "ok": False, "error": "Couldn't open this share link. Open it in Instagram and copy the reel's normal link (instagram.com/reel/...) instead."}
               opts = {"outtmpl": "%(uploader_id|reel)s_%(id)s.%(ext)s", "restrictfilenames": True,
                       "format": fmt, "merge_output_format": "mp4", "quiet": True, "no_warnings": True,
                       "noprogress": True, "retries": 3}
@@ -638,13 +668,19 @@ jobs:
                   files = [{"name": os.path.basename(p), "size": os.path.getsize(p), "sha": blob_sha(p)}
                            for p in paths if os.path.exists(p)]
                   if not files:
-                      return {"url": url, "ok": False, "error": "No video found in this post."}
-                  return {"url": url, "ok": True, "files": files}
+                      return {"url": link, "ok": False, "error": "No video found in this post."}
+                  return {"url": link, "ok": True, "files": files}
               except Exception as e:
-                  return {"url": url, "ok": False, "error": clean(e)}
+                  return {"url": link, "ok": False, "error": clean(e)}
 
+          todo, seen = [], set()
+          for link, url in zip(links, targets):
+              if url is not None and url in seen:
+                  continue  # a share link for a reel that is already in the list
+              seen.add(url)
+              todo.append((link, url))
           with ThreadPoolExecutor(max_workers=6) as pool:
-              results = list(pool.map(one, links))
+              results = list(pool.map(lambda t: one(*t), todo))
           for r in results:
               print(("OK   " if r["ok"] else "FAIL ") + r["url"] + ("" if r["ok"] else "  ->  " + r["error"]))
           json.dump({"id": os.environ["REQ_ID"], "cookies": bool(cookies), "ffmpeg": fmt != "b",
@@ -1904,7 +1940,7 @@ function formCfg() {
    the branch. Nothing is added to the data branch except the workflow file. */
 const REELS_WF = 'storehq-reels.yml';
 const REELS_WF_PATH = '.github/workflows/' + REELS_WF;
-const R = { text: '', wf: null, wfSha: null, wfErr: '', installing: false, job: null, clock: null };
+const R = { text: '', wf: null, wfSha: null, wfErr: '', checking: false, installing: false, job: null, clock: null };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtMB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 function reelsWorkflowText() { return $('#reelsWorkflowSrc').textContent.replace(/^\n/, ''); }
@@ -1932,7 +1968,8 @@ async function reelsErr(r, perm) {
 function reelsRepoWeb(sub = '') { const c = gh.cfg(); return `https://github.com/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${sub}`; }
 
 async function reelsCheck() {
-  R.wfErr = '';
+  if (R.checking) return;
+  R.checking = true; R.wfErr = '';
   try {
     const c = gh.cfg();
     const r = await ghApi(`/contents/${REELS_WF_PATH}?ref=${encodeURIComponent(c.branch || 'main')}`);
@@ -1944,6 +1981,7 @@ async function reelsCheck() {
       R.wf = b64decode(j.content || '') === reelsWorkflowText() ? 'ok' : 'outdated';
     }
   } catch (e) { R.wf = 'error'; R.wfErr = 'Could not reach GitHub: ' + e.message; }
+  R.checking = false;
   reelsPaint();
 }
 async function reelsInstall() {
@@ -2128,6 +2166,7 @@ function viewReels() {
 }
 function reelsPaint() {
   if (route().r !== 'reels') return;
+  if (!gh.ready()) { render(); return; } // disconnected meanwhile: show "Connect GitHub first"
   const v = $('#view');
   if (!$('#reelsJob', v)) return;
   // Repaint only the job and setup areas, so the textarea keeps its text, focus and cursor.
