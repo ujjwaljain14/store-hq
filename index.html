@@ -549,8 +549,8 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 
 <!-- Source of the GitHub Actions workflow the Reels tab installs into the data repo -->
 <script type="text/plain" id="reelsWorkflowSrc">
-# Store HQ reels downloader (v3). Installed by the Reels tab in Store HQ.
-# The page starts this with a list of Instagram links. It downloads them,
+# Store HQ reels downloader (v4). Installed by the Reels tab in Store HQ.
+# The page starts this with a list of Instagram and Facebook links (Instagram reels, Facebook Ad Library ads, Facebook videos). It downloads them,
 # pushes the videos to a temporary branch "reels-<id>", and the page fetches
 # them and deletes that branch. Optional secret IG_COOKIES = cookies.txt of a
 # logged-in Instagram session (Instagram often blocks logged-out downloads).
@@ -564,7 +564,7 @@ on:
         required: true
         type: string
       links:
-        description: Instagram links, separated by spaces or new lines
+        description: Instagram / Facebook links, separated by spaces or new lines
         required: true
         type: string
       use_cookies:
@@ -600,7 +600,15 @@ jobs:
 
           POST_RE = re.compile(r"https?://(?:www\.)?instagram\.com/(?:(?!share/)[^/]+/)?(reels?|p|tv)/([\w-]+)$")
 
+          FB_ADS_RE = re.compile(r"https?://(?:[\w-]+\.)?facebook\.com/ads/library/?\?(?:[^#]*&)?id=(\d+)")
+          FB_RE = re.compile(r"https?://(?:[\w-]+\.)?(?:facebook\.com|fb\.watch)/", re.I)
+
           def canon(u):  # one form per reel, so duplicates are downloaded once
+              m = FB_ADS_RE.match(u)
+              if m:
+                  return "https://www.facebook.com/ads/library/?id=" + m.group(1)
+              if FB_RE.match(u):
+                  return u.split("#")[0].rstrip("/")  # Facebook links keep their query (watch/?v=...)
               u = u.split("?")[0].split("#")[0].rstrip("/")
               m = POST_RE.match(u)
               if not m:
@@ -631,9 +639,9 @@ jobs:
                   return None
 
           links = list(dict.fromkeys(canon(m) for m in re.findall(
-              r"https?://(?:www\.)?instagram\.com/[^\s,]+", os.environ["LINKS"])))[:50]
+              r"https?://(?:[\w-]+\.)?(?:instagram\.com|facebook\.com|fb\.watch)/[^\s,]+", os.environ["LINKS"])))[:50]
           with ThreadPoolExecutor(max_workers=8) as pool:
-              targets = list(pool.map(lambda u: resolve_share(u) if "/share/" in u else u, links))
+              targets = list(pool.map(lambda u: resolve_share(u) if "instagram.com/share/" in u else u, links))
 
           cookies = None
           raw = os.environ.get("IG_COOKIES", "").strip() if os.environ.get("USE_COOKIES") != "false" else ""
@@ -665,10 +673,11 @@ jobs:
           def one(link, url):  # link = as sent by Store HQ, url = what is downloaded
               if url is None:
                   return {"url": link, "ok": False, "error": "Couldn't open this share link. Open it in Instagram and copy the reel's normal link (instagram.com/reel/...) instead."}
-              opts = {"outtmpl": "%(uploader_id|reel)s_%(id)s.%(ext)s", "restrictfilenames": True,
+              fb = bool(FB_RE.match(url))
+              opts = {"outtmpl": ("facebook_%(id)s.%(ext)s" if fb else "%(uploader_id|reel)s_%(id)s.%(ext)s"), "restrictfilenames": True,
                       "format": fmt, "merge_output_format": "mp4", "quiet": True, "no_warnings": True,
                       "noprogress": True, "retries": 3}
-              if cookies:
+              if cookies and not fb:  # the login is for Instagram only
                   opts["cookiefile"] = cookies
               try:
                   with yt_dlp.YoutubeDL(opts) as y:
@@ -1957,7 +1966,10 @@ const fmtMB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1,
 function reelsWorkflowText() { return $('#reelsWorkflowSrc').textContent.replace(/^\n/, ''); }
 function reelLinks(text) { // same clean-up as the workflow, so duplicates are sent once
   const out = [];
-  for (const raw of String(text).match(/https?:\/\/(?:www\.)?instagram\.com\/[^\s,]+/gi) || []) {
+  for (const raw of String(text).match(/https?:\/\/(?:[\w-]+\.)?(?:instagram\.com|facebook\.com|fb\.watch)\/[^\s,]+/gi) || []) {
+    const ad = raw.match(/^https?:\/\/(?:[\w-]+\.)?facebook\.com\/ads\/library\/?\?(?:[^#]*&)?id=(\d+)/i);
+    if (ad) { const f = 'https://www.facebook.com/ads/library/?id=' + ad[1]; if (!out.includes(f)) out.push(f); continue; }
+    if (/^https?:\/\/(?:[\w-]+\.)?(?:facebook\.com|fb\.watch)\//i.test(raw)) { const f = raw.split('#')[0].replace(/\/+$/, ''); if (!out.includes(f)) out.push(f); continue; }
     let u = raw.split(/[?#]/)[0].replace(/\/+$/, '');
     const m = u.match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:(?!share\/)[^/]+\/)?(reels?|p|tv)\/([\w-]+)$/);
     if (m) u = `https://www.instagram.com/${m[1].startsWith('reel') ? 'reel' : m[1]}/${m[2]}/`;
@@ -2031,7 +2043,7 @@ async function reelsStart(retry = false) {
     const ta = $('#reelsText'); if (ta) ta.value = R.text;
   }
   const links = reelLinks(R.text);
-  if (!links.length) { toast('Paste at least one Instagram link', 'error'); return; }
+  if (!links.length) { toast('Paste at least one Instagram or Facebook link', 'error'); return; }
   const keep = prev ? prev.files : [];
   if (prev) clearInterval(R.clock); else reelsReset();
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); // the workflow checks this format
@@ -2178,8 +2190,8 @@ function viewReels() {
   const busy = R.job && R.job.phase === 'run';
   return banner() + `
   <section class="card narrow">
-    <h3>Download Instagram reels</h3>
-    <textarea id="reelsText" class="in reels-in" aria-label="Instagram links" placeholder="https://www.instagram.com/reel/…&#10;https://www.instagram.com/reel/…" spellcheck="false">${esc(R.text)}</textarea>
+    <h3>Download reels &amp; ads</h3>
+    <textarea id="reelsText" class="in reels-in" aria-label="Instagram or Facebook links" placeholder="https://www.instagram.com/reel/…&#10;https://www.facebook.com/ads/library/?id=…" spellcheck="false">${esc(R.text)}</textarea>
     <div class="reels-bar">
       <button class="btn primary" data-act="reels-start" ${busy ? 'disabled' : ''}>${busy ? 'Downloading…' : 'Download all'}</button>
       <button class="btn ghost" data-act="reels-clear" ${R.text ? '' : 'hidden'}>Clear</button>

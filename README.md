@@ -46,7 +46,7 @@ On every other device (phone, laptop), do step 4 once. The token is stored only 
 - **Reels tab:** paste Instagram links and download them all at once (setup below).
 
 ## Reels: download Instagram reels in bulk
-The **Reels** tab downloads many Instagram reels at once. Paste the links, hit **Download all**, and
+The **Reels** tab downloads many Instagram reels and Facebook videos or Ad Library ads (`facebook.com/ads/library/?id=…`) at once. Mix any links in the one box; the right downloader is picked per link. Paste the links, hit **Download all**, and
 about 30–60 seconds later the videos appear on the page, ready to save. On a phone, **Save all** opens the
 share sheet so you can save them straight to Photos.
 
