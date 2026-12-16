@@ -463,13 +463,18 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
   .mf-tools{margin-left:0;width:100%}
 }
 @media (max-width:480px){.mfilters input[type=search]{flex-basis:100%}}
+/* period bar */
+.mperiod{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.mp-l{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--mute)}.mp-to{color:var(--mute);font-size:13px}
+.mperiod .in{width:auto;min-width:150px}
+@media (max-width:640px){.mperiod .in{flex:1}}
 /* ledger v3 */
 .mfilters{margin:2px 0 8px}
 .mf-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mf-top input[type=search]{flex:1;min-width:160px;width:auto}
 .btn.on{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 40%,var(--line));color:var(--acc)}
 .n-b{font-style:normal;background:var(--acc);color:#fff;border-radius:20px;padding:0 6px;font-size:11px;margin-left:4px}
-.mf-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft)}
+.mf-panel{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft)}
 .mf-panel .f{margin:0}
 .fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.fchips:empty{display:none}
 .fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:var(--acc-soft);color:var(--acc);border-radius:20px;padding:3px 6px 3px 11px;font-size:12.5px;font-weight:650;cursor:pointer}
@@ -2254,7 +2259,7 @@ Object.assign(actions, {
    Every entry is money OUT (added to the Meta account, any expense) or money IN (credited back).
    Stored in data.money.entries: { id, type: 'out' | 'in', date, amount, cat, note, createdAt } */
 const MONEY_CATS = { out: ['Meta Ads', 'Google Ads', 'Shipping', 'Supplier / stock', 'Tools & software', 'Other'], in: ['Payout / settlement', 'Refund', 'Capital added', 'Other income'] };
-const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null, tab: 'stats', formOpen: false, fOpen: false, selMode: false, sel: new Set() };
+const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null, tab: 'stats', formOpen: false, fOpen: false, selMode: false, sel: new Set(), from: '', to: '' };
 const mTotals = list => { let inn = 0, out = 0; for (const e of list) { if (e.type === 'in') inn += num(e.amount); else out += num(e.amount); } return { inn, out, net: inn - out }; };
 const monthKey = e => (e.date || '').slice(0, 7);
 const mMonthLabel = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'No date';
@@ -2266,42 +2271,44 @@ function mCats(type) {
   for (const e of S.data.money.entries) if (e.type === type && e.cat && !seen.has(e.cat)) { seen.add(e.cat); out.push(e.cat); }
   return out;
 }
-function mBreakdown(type) {
+function mBreakdown(type, list) {
   const m = {}; let tot = 0;
-  for (const e of S.data.money.entries) if (e.type === type) { const k = e.cat || 'Other'; m[k] = (m[k] || 0) + num(e.amount); tot += num(e.amount); }
+  for (const e of list) if (e.type === type) { const k = e.cat || 'Other'; m[k] = (m[k] || 0) + num(e.amount); tot += num(e.amount); }
   return { tot, rows: Object.entries(m).sort((a, b) => b[1] - a[1]) };
 }
 function moneySummaryHTML() {
-  const list = S.data.money.entries;
-  const t = mTotals(list);
-  const cur = today().slice(0, 7), tm = mTotals(list.filter(e => monthKey(e) === cur));
-  const months = []; const base = new Date(); base.setDate(1);
-  for (let i = 5; i >= 0; i--) { const x = new Date(base.getFullYear(), base.getMonth() - i, 1); months.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+  const list = mPeriodList();
+  const t = mTotals(list), pLabel = M.month ? mMonthName(M.month) : 'Lifetime';
+  const cur = today().slice(0, 7), tm = mTotals(S.data.money.entries.filter(e => monthKey(e) === cur));
+  const months = []; const ym = (y, m) => y + '-' + String(m + 1).padStart(2, '0');
+  if (M.month === 'ty' || M.month.startsWith('Y:')) { const y = M.month === 'ty' ? +today().slice(0, 4) : +M.month.slice(2); for (let m = 0; m < 12; m++) months.push(ym(y, m)); }
+  else if (!M.month) { const base = new Date(); base.setDate(1); for (let i = 11; i >= 0; i--) { const x = new Date(base.getFullYear(), base.getMonth() - i, 1); months.push(ym(x.getFullYear(), x.getMonth())); } }
+  else { const ks = [...new Set(list.map(monthKey))].filter(Boolean).sort(); ks.slice(-12).forEach(k => months.push(k)); }
   const series = months.map(k => ({ k, ...mTotals(list.filter(e => monthKey(e) === k)) }));
   const peak = Math.max(1, ...series.flatMap(s => [s.inn, s.out]));
   const share = t.inn + t.out > 0 ? t.out / (t.inn + t.out) : 0.5;
   const catCard = (title, type, sub) => {
-    const b = mBreakdown(type);
+    const b = mBreakdown(type, list);
     return `<section class="card"><div class="card-h"><h3>${title}</h3><span class="hint" style="margin:0">${sub}</span></div>
       ${b.rows.length ? `<div class="cats">${b.rows.slice(0, 8).map(([k, v]) => `<div class="crow"><div class="cr-t"><span>${esc(k)}</span><b>${inr(v)}</b><i>${pct(b.tot ? v / b.tot : NaN, 0)}</i></div><div class="cr-b"><span class="${type === 'in' ? 'cr' : type}" style="width:${Math.max(2, Math.round(100 * v / b.tot))}%"></span></div></div>`).join('')}</div>`
-        : `<p class="hint" style="margin:0">Nothing logged yet.</p>`}</section>`;
+        : `<p class="hint" style="margin:0">Nothing in this period.</p>`}</section>`;
   };
   return `
   <section class="mhero2">
-    <div class="mh-main"><span>Net position</span><b class="${pn(t.net)}">${inr(t.net)}</b><small>everything credited − everything added or spent</small></div>
+    <div class="mh-main"><span>Net position · ${esc(pLabel)}</span><b class="${pn(t.net)}">${inr(t.net)}</b><small>${M.month ? 'credited − spent in this period' : 'everything credited − everything added or spent'}</small></div>
     <div class="mh-split">
       <div class="out"><span><i class="dot out"></i>Added / spent</span><b>${inr(t.out)}</b></div>
       <div class="cr"><span><i class="dot cr"></i>Credited</span><b>${inr(t.inn)}</b></div>
     </div>
     <div class="mh-bar" title="Share of added/spent vs credited">${t.inn + t.out > 0 ? `<span class="out" style="width:${Math.round(share * 100)}%"></span><span class="cr" style="width:${100 - Math.round(share * 100)}%"></span>` : ''}</div>
-    <div class="mh-month"><b>${mMonthLabel(cur)}</b><span>Spent ${inr(tm.out)}</span><span>Credited ${inr(tm.inn)}</span><span class="${pn(tm.net)}">Net ${inr(tm.net)}</span></div>
+    ${M.month && M.month !== 'ty' ? '' : `<div class="mh-month"><b>${mMonthLabel(cur)}</b><span>Spent ${inr(tm.out)}</span><span>Credited ${inr(tm.inn)}</span><span class="${pn(tm.net)}">Net ${inr(tm.net)}</span></div>`}
   </section>
-  <section class="card">
-    <div class="card-h"><h3>Last 6 months</h3><span class="mleg"><i class="dot out"></i>Added / spent <i class="dot cr"></i>Credited</span></div>
+  ${series.length < 2 ? '' : `<section class="card">
+    <div class="card-h"><h3>${M.month ? 'By month' : 'Last 12 months'}</h3><span class="mleg"><i class="dot out"></i>Added / spent <i class="dot cr"></i>Credited</span></div>
     <div class="mchart">${series.map(s => `<div class="mc ${s.k === cur ? 'now' : ''}" title="${esc(mMonthLabel(s.k))}: spent ${inr(s.out)}, credited ${inr(s.inn)}">
       <div class="mc-bars"><span class="out" style="height:${Math.round(100 * s.out / peak)}%"></span><span class="cr" style="height:${Math.round(100 * s.inn / peak)}%"></span></div>
       <em>${mMonthShort(s.k)}</em></div>`).join('')}</div>
-  </section>
+  </section>`}
   <div class="grid2">${catCard('Where the money went', 'out', 'by category')}${catCard('Where it came from', 'in', 'credits by category')}</div>`;
 }
 function moneyFormInner() {
@@ -2323,17 +2330,39 @@ function moneyFormInner() {
     <div class="mf-chips">${cats.slice(0, 7).map(c => `<button type="button" class="chip ${f.cat === c ? 'on' : ''}" data-act="money-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="mf-act"><button class="btn primary ${out ? '' : 'credit'}" type="submit">${I.plus}${out ? 'Add spend' : 'Add credit'}</button></div>`;
 }
-const mFiltersOn = () => !!(M.q.trim() || M.cat || M.month || M.view !== 'all');
+const mFiltersOn = () => !!(M.q.trim() || M.cat || M.view !== 'all');
+const mSingleMonth = () => M.month === 'this' || M.month === 'last' || /^\d{4}-\d{2}$/.test(M.month);
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const mPresets = { this: 'This month', last: 'Last month', '30d': 'Last 30 days' };
+const mPresets = { this: 'This month', last: 'Last month', '30d': 'Last 30 days', ty: 'This year', custom: 'Custom range…' };
 function mInRange(e) {
   const k = M.month; if (!k) return true;
+  const d = e.date || '';
   if (k === 'this') return monthKey(e) === today().slice(0, 7);
-  if (k === 'last') { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(e) === ymd(d).slice(0, 7); }
-  if (k === '30d') { const d = new Date(); d.setDate(d.getDate() - 30); return (e.date || '') >= ymd(d); }
+  if (k === 'last') { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 1); return monthKey(e) === ymd(x).slice(0, 7); }
+  if (k === '30d') { const x = new Date(); x.setDate(x.getDate() - 30); return d >= ymd(x); }
+  if (k === 'ty') return d.slice(0, 4) === today().slice(0, 4);
+  if (k.startsWith('Y:')) return d.slice(0, 4) === k.slice(2);
+  if (k === 'custom') { const f = M.from, t = M.to; return (!f || d >= f) && (!t || d <= t); }
   return monthKey(e) === k;
 }
-const mMonthName = k => mPresets[k] || mMonthLabel(k);
+const mMonthName = k => k === 'custom' ? (M.from || M.to ? `${M.from ? mDate(M.from) : '…'} – ${M.to ? mDate(M.to) : '…'}` : 'Custom range') : k.startsWith('Y:') ? k.slice(2) : (mPresets[k] || mMonthLabel(k));
+const mPeriodList = () => S.data.money.entries.filter(mInRange);
+function mPeriodHTML() {
+  const ents = S.data.money.entries;
+  const months = [...new Set(ents.map(monthKey))].filter(Boolean).sort().reverse();
+  const years = [...new Set(ents.map(e => (e.date || '').slice(0, 4)).filter(Boolean).concat(today().slice(0, 4)))].sort().reverse();
+  const opt = (v, l) => `<option value="${v}" ${M.month === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<span class="mp-l">Period</span>
+    <select class="in" id="moneyPeriod" aria-label="Period">
+      <option value="">All time (lifetime)</option>
+      ${['this', 'last', '30d', 'ty'].map(k => opt(k, mPresets[k])).join('')}
+      <optgroup label="By year">${years.map(y => opt('Y:' + y, y)).join('')}</optgroup>
+      <optgroup label="By month">${months.map(k => opt(k, mMonthLabel(k))).join('')}</optgroup>
+      ${opt('custom', mPresets.custom)}
+    </select>
+    ${M.month === 'custom' ? `<input class="in" type="date" id="moneyFrom" value="${esc(M.from)}" aria-label="From"><span class="mp-to">to</span><input class="in" type="date" id="moneyTo" value="${esc(M.to)}" aria-label="To">` : ''}
+    ${M.month ? `<button type="button" class="lnk-b" data-act="money-period-reset">Show lifetime</button>` : ''}`;
+}
 function mFiltered() {
   const q = M.q.trim().toLowerCase();
   let l = mSorted(S.data.money.entries).filter(e =>
@@ -2386,7 +2415,7 @@ function moneyLedgerHTML() {
   }
   const groups = []; for (const e of list) { const k = monthKey(e); const g = groups[groups.length - 1]; if (g && g.k === k) g.l.push(e); else groups.push({ k, l: [e] }); }
   const body = groups.map(g => {
-    const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || g.l.some(e => e.id === M.edit));
+    const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || mSingleMonth() || g.l.some(e => e.id === M.edit));
     const cats = {}; for (const e of g.l) if (e.type === 'out') cats[e.cat || 'Other'] = (cats[e.cat || 'Other'] || 0) + num(e.amount);
     const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${esc(c)} ${inr(v)}`).join(' · ');
     return `<div class="lgroup ${open ? 'open' : ''}"><button type="button" class="lg-h" data-act="money-grp" data-k="${g.k}" aria-expanded="${open}">
@@ -2400,17 +2429,15 @@ function moneyLedgerHTML() {
 function moneyChipsHTML() {
   const c = [];
   if (M.view !== 'all') c.push(['view', M.view === 'out' ? 'Added / spent' : 'Credited']);
-  if (M.month) c.push(['month', mMonthName(M.month)]);
   if (M.cat) c.push(['cat', M.cat]);
   if (M.q.trim()) c.push(['q', '“' + M.q.trim() + '”']);
   return c.map(([k, l]) => `<button type="button" class="fchip" data-act="money-unf" data-k="${k}">${esc(l)}<i>✕</i></button>`).join('') + (c.length > 1 ? '<button type="button" class="lnk-b" data-act="money-clear">Clear all</button>' : '');
 }
 function moneyFiltersHTML() {
   const ents = S.data.money.entries;
-  const months = [...new Set(ents.map(monthKey))].sort().reverse();
   const cats = [...new Set(ents.map(e => e.cat || 'Other'))].sort();
   const sorts = [['new', 'Newest first'], ['old', 'Oldest first'], ['big', 'Largest first'], ['small', 'Smallest first']];
-  const nAct = [M.cat, M.month, M.sort !== 'new'].filter(Boolean).length;
+  const nAct = [M.cat, M.sort !== 'new'].filter(Boolean).length;
   return `<div class="mf-top">
       <div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['out', 'Spent'], ['in', 'Credited']].map(([k, l]) => `<button type="button" class="${M.view === k ? 'on' : ''}" data-act="money-view" data-v="${k}">${l}</button>`).join('')}</div>
       <input class="in" id="moneyQ" type="search" placeholder="Search…" value="${esc(M.q)}" aria-label="Search">
@@ -2419,7 +2446,6 @@ function moneyFiltersHTML() {
       <button type="button" class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export</button>
     </div>
     ${M.fOpen ? `<div class="mf-panel">
-      <label class="f"><span>Period</span><select class="in" id="moneyMonth"><option value="">All time</option>${Object.entries(mPresets).map(([k, l]) => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${l}</option>`).join('')}<option disabled>──────</option>${months.map(k => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${esc(mMonthLabel(k))}</option>`).join('')}</select></label>
       <label class="f"><span>Category</span><select class="in" id="moneyCat"><option value="">All categories</option>${cats.map(c => `<option ${M.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
       <label class="f"><span>Sort by</span><select class="in" id="moneySort">${sorts.map(([k, l]) => `<option value="${k}" ${M.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>` : ''}`;
@@ -2441,6 +2467,7 @@ function viewMoney() {
     </div>
     <div class="mb-act"><button type="button" class="btn primary" data-act="money-new" data-t="out">${I.plus}Add spend</button><button type="button" class="btn" data-act="money-new" data-t="in">${I.plus}Add credit</button></div>
   </div>
+  <div class="mperiod" id="moneyPeriodBar">${mPeriodHTML()}</div>
   ${M.formOpen ? `<form class="card mform" id="moneyForm" data-moneyform autocomplete="off">${moneyFormInner()}</form>` : ''}
   ${M.tab === 'stats'
     ? `<div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>`
@@ -2477,6 +2504,7 @@ Object.assign(actions, {
   'money-edit'(el) { M.edit = M.edit === el.dataset.eid ? null : el.dataset.eid; moneyLedgerPaint(); if (M.edit) { const a = $('.lrow.editing [data-key="amount"]'); if (a) a.focus(); } else updateDerived(); },
   'money-grp'(el) { const k = el.dataset.k; const g = el.closest('.lgroup'); M.open[k] = !g.classList.contains('open'); moneyLedgerPaint(); },
   'money-all'(el) { const on = el.dataset.v === '1'; const ks = [...new Set(mFiltered().map(monthKey))]; M.open = {}; ks.forEach(k => M.open[k] = on); moneyLedgerPaint(); },
+  'money-period-reset'() { M.month = ''; M.limit = 80; render(); },
   'money-clear'() { M.view = 'all'; M.cat = ''; M.month = ''; M.q = ''; M.limit = 80; moneyFiltersPaint(); },
   'money-unf'(el) { const k = el.dataset.k; if (k === 'view') M.view = 'all'; else if (k === 'month') M.month = ''; else if (k === 'cat') M.cat = ''; else M.q = ''; M.limit = 80; moneyFiltersPaint(); },
   'money-fpanel'() { M.fOpen = !M.fOpen; moneyFiltersPaint(); },
@@ -2547,7 +2575,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'reelsCookies') { R.cookies = e.target.checked; try { localStorage.setItem('storehq.reels.cookies', R.cookies ? '1' : '0'); } catch {} if (!R.cookies && R.wf === 'outdated') toast('Tap “Update downloader” below once so this option works', 'error'); return; }
-  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
+  if (e.target.id === 'moneyPeriod') { M.month = e.target.value; M.limit = 80; if (M.month === 'custom' && !M.from && !M.to) { M.from = today().slice(0, 7) + '-01'; M.to = today(); } M.open = {}; render(); return; }
+  if (e.target.id === 'moneyFrom' || e.target.id === 'moneyTo') { M[e.target.id === 'moneyFrom' ? 'from' : 'to'] = e.target.value; if (M.from && M.to && M.from > M.to) [M.from, M.to] = [M.to, M.from]; M.limit = 80; render(); return; }
   if (e.target.id === 'moneySort') { M.sort = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
   if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
   if (e.target.id === 'boardTag') { S.boardTag = e.target.value; filterBoard(); return; }
