@@ -137,6 +137,7 @@ table{border-collapse:collapse;width:100%}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
 .tile span{display:flex;align-items:center;gap:7px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:650}
+.tile span svg{width:14px;height:14px;flex:none}
 .tile b{display:block;font-size:24px;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-weight:700}
 .tile small{color:var(--mute);font-size:12px}
 a.tile{color:inherit}a.tile:hover{text-decoration:none;border-color:var(--line2);box-shadow:var(--sh2)}
@@ -243,6 +244,9 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .kpis div{background:var(--soft);border-radius:9px;padding:8px 10px}
 .kpis span{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:650}
 .kpis b{font-size:15px;font-variant-numeric:tabular-nums}
+.kpis .gstk{background:var(--acc-soft)}.kpis .gstk b{color:var(--acc)}
+.mh-cac{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:8px;padding:6px 10px;border-radius:9px;background:var(--acc-soft)}
+.mh-cac span{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:650}.mh-cac b{color:var(--acc);font-variant-numeric:tabular-nums}.mh-cac small{color:var(--mute);font-size:12px;margin-left:auto}
 
 /* ---------- angles ---------- */
 .afilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
@@ -411,6 +415,45 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
   .mf-act .btn{width:100%;justify-content:center;padding:11px}
 }
 @media (max-width:480px){.mf-grid{grid-template-columns:1fr}.mf-amt{grid-column:auto}.mfilters .seg{width:100%}.mfilters .seg button{flex:1;justify-content:center}.mfilters .in{flex:1;min-width:120px}}
+
+/* ledger v2 */
+.lsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:10px 12px;margin:2px 0 8px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lsum b{color:var(--ink)}.lsum b.pos{color:var(--good)}.lsum b.negv{color:var(--bad)}.lsum>b:first-child{margin-right:-10px}
+.mf-tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.lgroup{margin-bottom:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lgroup.flat{border-radius:12px}
+.lg-h{width:100%;display:grid;grid-template-columns:18px auto auto 1fr;grid-template-areas:"c t n s" ". top top top";gap:0 8px;align-items:center;text-align:left;background:var(--soft);border:0;padding:11px 14px;cursor:pointer;color:var(--ink);font:inherit;border-bottom:0}
+.lgroup.open>.lg-h{border-bottom:1px solid var(--line)}
+.lg-chev{grid-area:c;color:var(--mute);font-size:18px;line-height:1;transition:transform .15s;display:inline-block}.lgroup.open .lg-chev{transform:rotate(90deg)}
+.lg-h b{grid-area:t;font-size:14px;margin:0}.lg-h em{grid-area:n;font-style:normal;font-size:11px;font-weight:700;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:0 7px}
+.lg-s{grid-area:s;display:flex;gap:12px;justify-content:flex-end;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.lg-s .o{color:var(--bad)}.lg-s .i{color:var(--good)}.lg-s .n{min-width:76px;text-align:right}.lg-s .n.pos{color:var(--good)}.lg-s .n.negv{color:var(--bad)}
+.lg-s .o::before{content:"Spent ";font-weight:500;color:var(--mute)}.lg-s .i::before{content:"Credited ";font-weight:500;color:var(--mute)}.lg-s .n::before{content:"Net ";font-weight:500;color:var(--mute)}
+.lg-top{grid-area:top;color:var(--mute);font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-b{display:block}
+.lcr{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;position:relative}
+.lg-b>.lcr:first-child,.lgroup.flat>.lcr:first-child{border-top:0}
+.lcr:hover{background:var(--soft)}
+.lcr::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--bad)}.lcr.cr::before{background:var(--good)}
+.c-d{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+.c-m{display:flex;gap:8px;align-items:baseline;min-width:0}
+.c-cat{flex:none;font-size:12px;font-weight:650;padding:2px 9px;border-radius:20px;background:var(--bad-soft);color:var(--bad);white-space:nowrap}.lcr.cr .c-cat{background:var(--good-soft);color:var(--good)}
+.c-n{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.c-a{font-variant-numeric:tabular-nums;font-size:14.5px;white-space:nowrap}.c-a.out{color:var(--bad)}.c-a.cr{color:var(--good)}
+.lrow.editing{border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--acc) 5%,var(--panel));grid-template-columns:138px 190px 1fr 230px 34px 64px}
+.lrow.editing .l-done{justify-self:end}
+@media (max-width:1100px){.lrow.editing{grid-template-columns:130px 160px 1fr 210px 34px 60px}}
+@media (max-width:860px){
+  .lrow.editing{grid-template-columns:1fr 1fr 36px;grid-template-areas:"d c x" "n n n" "t t t" "dn dn dn"}
+  .lrow.editing .l-done{grid-area:dn;justify-self:stretch;justify-content:center;padding:9px}
+  .lg-h{grid-template-columns:18px auto 1fr;grid-template-areas:"c t n" ". s s" ". top top";padding:11px 12px;row-gap:4px}
+  .lg-h em{justify-self:start}
+  .lg-s{gap:14px;font-size:12.5px;justify-content:flex-start;flex-wrap:wrap;gap:2px 14px}.lg-s .n{min-width:0;text-align:left}
+  .lcr{grid-template-columns:48px 1fr auto;gap:8px;padding:10px 12px}
+  .c-m{flex-wrap:wrap;gap:2px 8px}.c-n{white-space:normal;flex-basis:100%;order:2}
+  .mf-tools{margin-left:0;width:100%}
+}
+@media (max-width:480px){.mfilters input[type=search]{flex-basis:100%}}
 /* ---------- reels ---------- */
 .reels-in{min-height:120px;resize:vertical;font-size:13px}
 .reels-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -896,13 +939,15 @@ function calcModel(c, p) {
   const aov = has(c.aov) ? num(c.aov) : num(p && p.sellingPrice);
   const cogsU = has(c.cogs) ? num(c.cogs) : num(p && p.listingPrice);
   const orders = num(c.orders), cac = num(c.cac);
+  const gstPct = has(c.gst) ? Math.max(num(c.gst), 0) : 18; // Meta adds GST on top of ad spend
+  const cacG = cac * (1 + gstPct / 100);
   const d = Math.min(Math.max(num(c.deliveryPct), 0), 100) / 100;
   const self = c.mode === 'self';
   const shipU = self ? num(c.shipping) : 0;
   const shipAll = self && c.shippingBasis !== 'delivered';
   const rtoU = num(c.rto), packU = num(c.packaging);
 
-  const adSpend = orders * cac;
+  const adSpend = orders * cacG;
   const revenue = orders * aov;
   const delivered = orders * d;
   const rto = orders - delivered;
@@ -914,13 +959,13 @@ function calcModel(c, p) {
   const net = deliveredRevenue - adSpend - cogs - shipping - rtoCost - packaging;
   const beforeAds = net + adSpend;
   const denom = aov - cogsU - (shipAll ? 0 : shipU) + rtoU;
-  const beDel = denom > 0 ? (cac + packU + (shipAll ? shipU : 0) + rtoU) / denom : NaN;
+  const beDel = denom > 0 ? (cacG + packU + (shipAll ? shipU : 0) + rtoU) / denom : NaN;
   return {
-    aov, cogsU, orders, cac, d, self, shipU, shipAll, rtoU, packU,
+    aov, cogsU, orders, cac, gstPct, cacG, gstTotal: orders * (cacG - cac), d, self, shipU, shipAll, rtoU, packU,
     adSpend, revenue, delivered, rto, deliveredRevenue, cogs, shipping, rtoCost, packaging,
     net, beforeAds,
     roi: adSpend > 0 ? net / adSpend : NaN,
-    beCac: orders > 0 ? beforeAds / orders : NaN,
+    beCac: orders > 0 ? beforeAds / orders / (1 + gstPct / 100) : NaN, // max CAC before GST
     beDel,
     netPerOrder: orders > 0 ? net / orders : NaN,
     margin: deliveredRevenue > 0 ? net / deliveredRevenue : NaN,
@@ -1307,6 +1352,7 @@ function calcBlock(scope, c, p) {
         ${f('aov', 'Price (AOV)', '₹', p ? '= selling price' : '')}
         ${f('orders', 'Total orders', '')}
         ${f('cac', 'CAC', '₹/order')}
+        ${f('gst', 'GST on ads', '%', '18')}
         ${f('deliveryPct', 'Delivery %', '%')}
         ${f('cogs', 'COGS', '₹/unit', p ? '= listing price' : '')}
         ${f('rto', 'RTO cost', '₹/RTO')}
@@ -1326,8 +1372,10 @@ function plTable(m) {
   return `<table class="pl">
     ${row('Product price (AOV)', inr(m.aov))}
     ${row('Total orders', n0(m.orders))}
-    ${row('CAC', inr(m.cac))}
-    ${row('Ad spend', inr(m.adSpend), '', 'cost')}
+    ${row('CAC (before GST)', inr(m.cac))}
+    ${row('GST on ads', inr(m.gstTotal), pct(m.gstPct / 100, 0).replace('%', '') + '% of ad cost', 'cost')}
+    ${row('CAC after GST', inr(m.cacG), 'what Meta really charges', 'em')}
+    ${row('Ad spend (incl. GST)', inr(m.adSpend), '', 'cost')}
     ${row('Total revenue', inr(m.revenue))}
     ${row('Delivery %', pct(m.d, dp))}
     ${row('Delivered revenue', inr(m.deliveredRevenue), 'actual', 'em')}
@@ -1345,6 +1393,7 @@ function calcOut(scope) {
   return `${plTable(m)}
   <div class="np ${pn(m.net)}"><span>Net profit</span><strong>${inr(m.net)}</strong></div>
   <div class="kpis">
+    <div class="gstk" title="CAC + GST that Meta adds on top"><span>CAC after GST</span><b>${inr(m.cacG)}</b></div>
     <div title="Net profit ÷ ad spend"><span>ROI</span><b>${pct(m.roi)}</b></div>
     <div title="Net profit + ad spend"><span>Profit before ads</span><b>${inr(m.beforeAds)}</b></div>
     <div title="Net profit ÷ total orders"><span>Net / order</span><b>${inr(m.netPerOrder)}</b></div>
@@ -1380,7 +1429,8 @@ function calcBlockMobile(scope, c, p) {
       <div class="mg-t">Price &amp; volume</div>
       ${mRow(scope, c, 'aov', 'Selling price', p ? 'AOV · blank = selling price' : 'AOV', { pre: '₹', ph: p ? (num(p.sellingPrice) || '') : '' })}
       ${mRow(scope, c, 'orders', 'Total orders', 'projected or actual', { ph: '0' })}
-      ${mRow(scope, c, 'cac', 'CAC', 'ad cost per order', { pre: '₹', ph: '0' })}
+      ${mRow(scope, c, 'cac', 'CAC', 'ad cost per order, before GST', { pre: '₹', ph: '0' })}
+      ${mRow(scope, c, 'gst', 'GST on ads', 'Meta adds this on top · blank = 18%', { post: '%', ph: '18' })}
       ${mRow(scope, c, 'deliveryPct', 'Delivery rate', 'share of orders delivered', { post: '%', ph: '0' })}
     </div>
     <div class="mgroup">
@@ -1409,6 +1459,7 @@ function mHero(scope) {
   return `<div class="mh-head"><span>Net profit</span><span class="badge ${isFinite(m.roi) ? pn(m.roi) : ''}">ROI ${pct(m.roi, 1)}</span></div>
     <div class="mh-val ${pn(m.net)}">${inr(m.net)}</div>
     <div class="mh-sub">${inr(m.deliveredRevenue)} delivered of ${inr(m.revenue)} booked</div>
+    <div class="mh-cac"><span>CAC after GST</span><b>${inr(m.cacG)}</b><small>${inr(m.cac)} + ${pct(m.gstPct / 100, 0)} GST</small></div>
     ${segs.length ? `<div class="mbar">${segs.map(([l, v, c]) => `<i style="flex:${v};background:${c}" title="${l}"></i>`).join('')}</div>
     <div class="mlegend">${segs.map(([l, v, c]) => `<span><i style="background:${c}"></i>${l} <b>${pct(v / base, 0)}</b></span>`).join('')}</div>` : ''}
     ${m.net < 0 && m.deliveredRevenue > 0 ? `<div class="mh-sub negv" style="margin-top:6px">Costs are ${pct(-m.net / base, 0)} more than delivered revenue</div>` : ''}
@@ -2170,7 +2221,7 @@ Object.assign(actions, {
    Every entry is money OUT (added to the Meta account, any expense) or money IN (credited back).
    Stored in data.money.entries: { id, type: 'out' | 'in', date, amount, cat, note, createdAt } */
 const MONEY_CATS = { out: ['Meta Ads', 'Google Ads', 'Shipping', 'Supplier / stock', 'Tools & software', 'Other'], in: ['Payout / settlement', 'Refund', 'Capital added', 'Other income'] };
-const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 60 };
+const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null };
 const mTotals = list => { let inn = 0, out = 0; for (const e of list) { if (e.type === 'in') inn += num(e.amount); else out += num(e.amount); } return { inn, out, net: inn - out }; };
 const monthKey = e => (e.date || '').slice(0, 7);
 const mMonthLabel = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'No date';
@@ -2239,44 +2290,74 @@ function moneyFormInner() {
     <div class="mf-chips">${cats.slice(0, 7).map(c => `<button type="button" class="chip ${f.cat === c ? 'on' : ''}" data-act="money-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="mf-act"><button class="btn primary ${out ? '' : 'credit'}" type="submit">${I.plus}${out ? 'Add spend' : 'Add credit'}</button></div>`;
 }
+const mFiltersOn = () => !!(M.q.trim() || M.cat || M.month || M.view !== 'all');
 function mFiltered() {
   const q = M.q.trim().toLowerCase();
-  return mSorted(S.data.money.entries).filter(e =>
+  let l = mSorted(S.data.money.entries).filter(e =>
     (M.view === 'all' || e.type === M.view) && (!M.cat || (e.cat || 'Other') === M.cat) && (!M.month || monthKey(e) === M.month) &&
-    (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q)));
+    (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q) || String(e.amount).includes(q)));
+  if (M.sort === 'old') l = l.slice().reverse();
+  else if (M.sort === 'big') l = l.slice().sort((x, y) => num(y.amount) - num(x.amount));
+  else if (M.sort === 'small') l = l.slice().sort((x, y) => num(x.amount) - num(y.amount));
+  return l;
 }
-function moneyRow(e) {
+function moneyRow(e) { // full editable row (opens when a compact row is tapped)
   const sc = 'm:' + e.id, out = e.type === 'out', ck = out ? 'out' : 'cr';
-  return `<div class="lrow ${ck}" data-eid="${e.id}">
+  return `<div class="lrow editing ${ck}" data-eid="${e.id}">
     <div class="l-d">${inp(sc, 'date', e.date, { type: 'date' })}</div>
     <div class="l-c"><input class="in" data-scope="${sc}" data-key="cat" data-type="text" list="mcatlist-${out ? 'out' : 'in'}" value="${esc(e.cat)}" placeholder="Category" autocomplete="off"></div>
     <div class="l-n">${inp(sc, 'note', e.note, { ph: 'Note' })}</div>
     <div class="l-t"><button class="mtype ${ck}" data-act="money-flip" data-eid="${e.id}" title="Tap to switch between Added/spent and Credited">${out ? 'Spent' : 'Credited'}</button>
       <div class="ig l-a ${ck}">${inp(sc, 'amount', e.amount, { type: 'num', ph: '0' })}<em>₹</em></div></div>
     <button class="iconbtn del l-x" title="Delete entry" data-act="money-del" data-eid="${e.id}">${I.trash}</button>
+    <button class="btn sm l-done" data-act="money-edit" data-eid="${e.id}">Done</button>
+  </div>`;
+}
+function moneyCompact(e, showMonth) {
+  if (M.edit === e.id) return moneyRow(e);
+  const out = e.type === 'out', ck = out ? 'out' : 'cr';
+  return `<div class="lcr ${ck}" data-act="money-edit" data-eid="${e.id}" role="button" tabindex="0" title="Tap to edit">
+    <span class="c-d">${esc(mDate(e.date))}</span>
+    <span class="c-m"><span class="c-cat">${esc(e.cat || 'Other')}</span>${e.note ? `<span class="c-n">${esc(e.note)}</span>` : ''}</span>
+    <b class="c-a ${ck}">${out ? '−' : '+'}${inr(num(e.amount))}</b>
   </div>`;
 }
 function moneyLedgerHTML() {
   const list = mFiltered();
   if (!list.length) return `<div class="empty" style="padding:26px 10px">${S.data.money.entries.length ? 'No entries match these filters.' : '<b>No entries yet</b>Log what you add to your Meta account (or any expense) and every credit that comes back.'}</div>`;
-  const shown = list.slice(0, M.limit);
-  let h = '', cur = null, grp = [];
-  const flush = () => { if (!grp.length) return; const t = mTotals(grp); h += `<div class="lgroup"><div class="lg-h"><b>${esc(mMonthLabel(cur))}</b><span>Spent ${inr(t.out)}</span><span>Credited ${inr(t.inn)}</span><span class="${pn(t.net)}">Net ${inr(t.net)}</span></div>${grp.map(moneyRow).join('')}</div>`; grp = []; };
-  for (const e of shown) { const k = monthKey(e); if (k !== cur) { flush(); cur = k; } grp.push(e); }
-  flush();
-  const t = mTotals(list);
-  return h + (list.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="money-more">Show ${Math.min(60, list.length - shown.length)} more (${list.length - shown.length} hidden)</button></div>` : '')
-    + `<div class="lfoot"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span>Spent <b>${inr(t.out)}</b></span><span>Credited <b>${inr(t.inn)}</b></span><span>Net <b class="${pn(t.net)}">${inr(t.net)}</b></span></div>`;
+  const t = mTotals(list), filt = mFiltersOn();
+  const bar = `<div class="lsum"><b>${list.length}</b> entr${list.length === 1 ? 'y' : 'ies'}${filt ? ' match' : ''}
+    <span class="ls-o">Spent <b>${inr(t.out)}</b></span><span class="ls-i">Credited <b>${inr(t.inn)}</b></span><span>Net <b class="${pn(t.net)}">${inr(t.net)}</b></span></div>`;
+  const flat = M.sort === 'big' || M.sort === 'small';
+  if (flat) {
+    const shown = list.slice(0, M.limit);
+    return bar + `<div class="lgroup flat">${shown.map(moneyCompact).join('')}</div>` + (list.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="money-more">Show more (${list.length - shown.length} hidden)</button></div>` : '');
+  }
+  const groups = []; for (const e of list) { const k = monthKey(e); const g = groups[groups.length - 1]; if (g && g.k === k) g.l.push(e); else groups.push({ k, l: [e] }); }
+  const body = groups.map((g, i) => {
+    const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || i === 0 || g.l.some(e => e.id === M.edit));
+    const cats = {}; for (const e of g.l) if (e.type === 'out') cats[e.cat || 'Other'] = (cats[e.cat || 'Other'] || 0) + num(e.amount);
+    const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${esc(c)} ${inr(v)}`).join(' · ');
+    return `<div class="lgroup ${open ? 'open' : ''}"><button type="button" class="lg-h" data-act="money-grp" data-k="${g.k}" aria-expanded="${open}">
+      <span class="lg-chev">›</span><b>${esc(mMonthLabel(g.k))}</b><em>${g.l.length}</em>
+      <span class="lg-s"><span class="o">${inr(gt.out)}</span><span class="i">${inr(gt.inn)}</span><span class="n ${pn(gt.net)}">${gt.net > 0 ? '+' : ''}${inr(gt.net)}</span></span>
+      ${top ? `<small class="lg-top">${top}</small>` : ''}</button>
+      ${open ? `<div class="lg-b">${g.l.map(moneyCompact).join('')}</div>` : ''}</div>`;
+  }).join('');
+  return bar + body;
 }
 function moneyFiltersHTML() {
   const ents = S.data.money.entries;
   const months = [...new Set(ents.map(monthKey))].sort().reverse();
   const cats = [...new Set(ents.map(e => e.cat || 'Other'))].sort();
+  const sorts = [['new', 'Newest first'], ['old', 'Oldest first'], ['big', 'Largest first'], ['small', 'Smallest first']];
   return `<div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['out', 'Added / spent'], ['in', 'Credited']].map(([k, l]) => `<button type="button" class="${M.view === k ? 'on' : ''}" data-act="money-view" data-v="${k}">${l}</button>`).join('')}</div>
+    <input class="in" id="moneyQ" type="search" placeholder="Search note, category, amount…" value="${esc(M.q)}" aria-label="Search">
     <select class="in" id="moneyMonth" aria-label="Month"><option value="">All months</option>${months.map(k => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${esc(mMonthLabel(k))}</option>`).join('')}</select>
     <select class="in" id="moneyCat" aria-label="Category"><option value="">All categories</option>${cats.map(c => `<option ${M.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-    <input class="in" id="moneyQ" type="search" placeholder="Search notes…" value="${esc(M.q)}" aria-label="Search">
-    <button class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export CSV</button>`;
+    <select class="in" id="moneySort" aria-label="Sort">${sorts.map(([k, l]) => `<option value="${k}" ${M.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <span class="mf-tools"><button class="btn sm" data-act="money-all" data-v="1" title="Expand all months">Expand</button><button class="btn sm" data-act="money-all" data-v="0" title="Collapse all months">Collapse</button>
+    <button class="btn sm" data-act="money-clear">Reset</button><button class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export CSV</button></span>`;
 }
 function viewMoney() {
   const ents = S.data.money.entries;
@@ -2284,7 +2365,7 @@ function viewMoney() {
   <div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>
   <form class="card mform" id="moneyForm" data-moneyform autocomplete="off">${moneyFormInner()}</form>
   <section class="card">
-    <div class="card-h"><h3>Ledger</h3><span class="hint" style="margin:0">Edit any row in place. Tap Spent / Credited to switch its type.</span></div>
+    <div class="card-h"><h3>Ledger</h3><span class="hint" style="margin:0">Tap a month to open it, tap an entry to edit it.</span></div>
     <div class="toolbar mfilters" id="moneyFilters">${moneyFiltersHTML()}</div>
     <datalist id="mcatlist-out">${mCats('out').map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="mcatlist-in">${mCats('in').map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <div id="moneyLedger">${moneyLedgerHTML()}</div>
@@ -2307,8 +2388,12 @@ function csvCell(v) { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "
 Object.assign(actions, {
   'money-type'(el) { M.form.type = el.dataset.t === 'in' ? 'in' : 'out'; M.form.cat = ''; moneyFormPaint(); },
   'money-cat'(el) { M.form.cat = el.dataset.cat; moneyFormPaint(); const a = $('[data-mf="amount"]'); if (a) a.focus(); },
-  'money-view'(el) { M.view = el.dataset.v; M.limit = 60; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
-  'money-more'() { M.limit += 60; moneyLedgerPaint(); },
+  'money-view'(el) { M.view = el.dataset.v; M.limit = 80; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
+  'money-more'() { M.limit += 80; moneyLedgerPaint(); },
+  'money-edit'(el) { M.edit = M.edit === el.dataset.eid ? null : el.dataset.eid; moneyLedgerPaint(); if (M.edit) { const a = $('.lrow.editing [data-key="amount"]'); if (a) a.focus(); } else updateDerived(); },
+  'money-grp'(el) { const k = el.dataset.k; const g = el.closest('.lgroup'); M.open[k] = !g.classList.contains('open'); moneyLedgerPaint(); },
+  'money-all'(el) { const on = el.dataset.v === '1'; const ks = [...new Set(mFiltered().map(monthKey))]; M.open = {}; ks.forEach(k => M.open[k] = on); moneyLedgerPaint(); },
+  'money-clear'() { M.view = 'all'; M.cat = ''; M.month = ''; M.q = ''; M.limit = 80; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
   'money-flip'(el) {
     const e = S.data.money.entries.find(x => x.id === el.dataset.eid); if (!e) return;
     e.type = e.type === 'in' ? 'out' : 'in'; markDirty('Edit Accounts entry'); render();
@@ -2342,7 +2427,7 @@ document.addEventListener('input', e => {
   if (el.id === 'boardSearch') { S.boardQ = el.value; filterBoard(); return; }
   if (el.id === 'reelsText') { R.text = el.value; reelsCount(); return; }
   if (el.dataset && el.dataset.mf) { M.form[el.dataset.mf] = el.value; if (el.dataset.mf === 'cat') { const o = $('#moneyForm .mf-chips'); if (o) $$('.chip', o).forEach(c => c.classList.toggle('on', c.dataset.cat === el.value)); } return; }
-  if (el.id === 'moneyQ') { M.q = el.value; M.limit = 60; moneyLedgerPaint(); return; }
+  if (el.id === 'moneyQ') { M.q = el.value; M.limit = 80; moneyLedgerPaint(); return; }
   if (el.tagName === 'TEXTAREA' && el.classList.contains('grow')) autoGrow(el);
   if (!el.dataset || !el.dataset.scope) return;
   const obj = resolve(el.dataset.scope); if (!obj) return;
@@ -2359,8 +2444,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'reelsCookies') { R.cookies = e.target.checked; try { localStorage.setItem('storehq.reels.cookies', R.cookies ? '1' : '0'); } catch {} if (!R.cookies && R.wf === 'outdated') toast('Tap “Update downloader” below once so this option works', 'error'); return; }
-  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 60; moneyLedgerPaint(); return; }
-  if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 60; moneyLedgerPaint(); return; }
+  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
+  if (e.target.id === 'moneySort') { M.sort = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
+  if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
   if (e.target.id === 'boardTag') { S.boardTag = e.target.value; filterBoard(); return; }
   if (e.target.id === 'importFile') {
     const file = e.target.files[0]; if (!file) return;
