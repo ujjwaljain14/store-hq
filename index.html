@@ -416,6 +416,15 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 }
 @media (max-width:480px){.mf-grid{grid-template-columns:1fr}.mf-amt{grid-column:auto}.mfilters .seg{width:100%}.mfilters .seg button{flex:1;justify-content:center}.mfilters .in{flex:1;min-width:120px}}
 
+/* accounts tabs */
+.mbar2{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mtabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.mtabs button{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:8px 16px;border-radius:9px;font-weight:650;font-size:14px;color:var(--mute);cursor:pointer}
+.mtabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.mtabs em{font-style:normal;font-size:11px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:0 7px;color:var(--mute)}
+.mb-act{display:flex;gap:8px}
+.mform{animation:mdrop .16s ease-out}@keyframes mdrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (max-width:640px){.mbar2{flex-direction:column;align-items:stretch}.mtabs{display:flex}.mtabs button{flex:1;justify-content:center}.mb-act .btn{flex:1;justify-content:center;padding:10px}}
 /* ledger v2 */
 .lsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:10px 12px;margin:2px 0 8px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .lsum b{color:var(--ink)}.lsum b.pos{color:var(--good)}.lsum b.negv{color:var(--bad)}.lsum>b:first-child{margin-right:-10px}
@@ -2221,7 +2230,7 @@ Object.assign(actions, {
    Every entry is money OUT (added to the Meta account, any expense) or money IN (credited back).
    Stored in data.money.entries: { id, type: 'out' | 'in', date, amount, cat, note, createdAt } */
 const MONEY_CATS = { out: ['Meta Ads', 'Google Ads', 'Shipping', 'Supplier / stock', 'Tools & software', 'Other'], in: ['Payout / settlement', 'Refund', 'Capital added', 'Other income'] };
-const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null };
+const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null, tab: 'stats', formOpen: false };
 const mTotals = list => { let inn = 0, out = 0; for (const e of list) { if (e.type === 'in') inn += num(e.amount); else out += num(e.amount); } return { inn, out, net: inn - out }; };
 const monthKey = e => (e.date || '').slice(0, 7);
 const mMonthLabel = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'No date';
@@ -2276,11 +2285,11 @@ function moneyFormInner() {
   if (!f.date) f.date = today();
   const cats = mCats(f.type);
   return `
-    <div class="mf-head"><h3>Add entry</h3>
+    <div class="mf-head"><h3>${out ? 'Add spend' : 'Add credit'}</h3>
       <div class="seg" role="group" aria-label="Entry type">
         <button type="button" class="${out ? 'on' : ''}" data-act="money-type" data-t="out"><i class="dot out"></i>Added / spent</button>
         <button type="button" class="${out ? '' : 'on'}" data-act="money-type" data-t="in"><i class="dot cr"></i>Credited</button>
-      </div></div>
+      </div><button type="button" class="iconbtn" data-act="money-close" title="Close" aria-label="Close">✕</button></div>
     <div class="mf-grid">
       <label class="f mf-amt"><span>Amount</span><div class="ig"><input class="in big" type="number" step="any" inputmode="decimal" min="0" data-mf="amount" value="${esc(f.amount)}" placeholder="0" required><em>₹</em></div></label>
       <label class="f"><span>Date</span><input class="in" type="date" data-mf="date" value="${esc(f.date)}"></label>
@@ -2335,7 +2344,7 @@ function moneyLedgerHTML() {
   }
   const groups = []; for (const e of list) { const k = monthKey(e); const g = groups[groups.length - 1]; if (g && g.k === k) g.l.push(e); else groups.push({ k, l: [e] }); }
   const body = groups.map((g, i) => {
-    const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || i === 0 || g.l.some(e => e.id === M.edit));
+    const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || g.l.some(e => e.id === M.edit));
     const cats = {}; for (const e of g.l) if (e.type === 'out') cats[e.cat || 'Other'] = (cats[e.cat || 'Other'] || 0) + num(e.amount);
     const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${esc(c)} ${inr(v)}`).join(' · ');
     return `<div class="lgroup ${open ? 'open' : ''}"><button type="button" class="lg-h" data-act="money-grp" data-k="${g.k}" aria-expanded="${open}">
@@ -2360,16 +2369,23 @@ function moneyFiltersHTML() {
     <button class="btn sm" data-act="money-clear">Reset</button><button class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export CSV</button></span>`;
 }
 function viewMoney() {
-  const ents = S.data.money.entries;
+  const n = S.data.money.entries.length;
   return banner() + `
-  <div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>
-  <form class="card mform" id="moneyForm" data-moneyform autocomplete="off">${moneyFormInner()}</form>
-  <section class="card">
-    <div class="card-h"><h3>Ledger</h3><span class="hint" style="margin:0">Tap a month to open it, tap an entry to edit it.</span></div>
+  <div class="mbar2">
+    <div class="mtabs" role="tablist">
+      <button type="button" role="tab" class="${M.tab === 'stats' ? 'on' : ''}" data-act="money-tab" data-t="stats">${I.chart || ''}Overview</button>
+      <button type="button" role="tab" class="${M.tab === 'ledger' ? 'on' : ''}" data-act="money-tab" data-t="ledger">Ledger<em>${n}</em></button>
+    </div>
+    <div class="mb-act"><button type="button" class="btn primary" data-act="money-new" data-t="out">${I.plus}Add spend</button><button type="button" class="btn" data-act="money-new" data-t="in">${I.plus}Add credit</button></div>
+  </div>
+  ${M.formOpen ? `<form class="card mform" id="moneyForm" data-moneyform autocomplete="off">${moneyFormInner()}</form>` : ''}
+  ${M.tab === 'stats'
+    ? `<div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>`
+    : `<section class="card">
     <div class="toolbar mfilters" id="moneyFilters">${moneyFiltersHTML()}</div>
     <datalist id="mcatlist-out">${mCats('out').map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="mcatlist-in">${mCats('in').map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <div id="moneyLedger">${moneyLedgerHTML()}</div>
-  </section>`;
+  </section>`}`;
 }
 function moneyLedgerPaint() { const el = $('#moneyLedger'); if (el) el.innerHTML = moneyLedgerHTML(); }
 function moneyFormPaint() { const el = $('#moneyForm'); if (el) el.innerHTML = moneyFormInner(); }
@@ -2380,12 +2396,14 @@ function moneyAdd() {
   S.data.money.entries.push({ id: uid(), type: f.type, date: f.date || today(), amount, cat, note: (f.note || '').trim().slice(0, 200), createdAt: Date.now() });
   markDirty(f.type === 'out' ? 'Log spend in Accounts' : 'Log credit in Accounts');
   toast(f.type === 'out' ? `Added ${inr(amount)} to ${cat}` : `Credited ${inr(amount)}`);
-  f.amount = ''; f.note = '';
+  f.amount = ''; f.note = ''; M.formOpen = false;
   render();
-  const a = $('[data-mf="amount"]'); if (a) a.focus();
 }
 function csvCell(v) { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 Object.assign(actions, {
+  'money-tab'(el) { M.tab = el.dataset.t === 'ledger' ? 'ledger' : 'stats'; render(); },
+  'money-new'(el) { M.form.type = el.dataset.t === 'in' ? 'in' : 'out'; M.form.cat = ''; M.formOpen = true; render(); const f = $('#moneyForm'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const a = $('[data-mf="amount"]'); if (a) a.focus({ preventScroll: true }); },
+  'money-close'() { M.formOpen = false; render(); },
   'money-type'(el) { M.form.type = el.dataset.t === 'in' ? 'in' : 'out'; M.form.cat = ''; moneyFormPaint(); },
   'money-cat'(el) { M.form.cat = el.dataset.cat; moneyFormPaint(); const a = $('[data-mf="amount"]'); if (a) a.focus(); },
   'money-view'(el) { M.view = el.dataset.v; M.limit = 80; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
