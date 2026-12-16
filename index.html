@@ -40,7 +40,6 @@ svg{flex:none}
 .app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px;gap:4px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:15.5px;padding:4px 8px 16px;letter-spacing:-.01em}
-.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);font-weight:550}
 .nav a svg{width:18px;height:18px;color:var(--mute)}
@@ -261,7 +260,6 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .aidea{color:var(--ink2);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
 .aidea.none{color:var(--mute);font-style:italic}
 .aright{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
-.astats{font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:center}
 .parts{display:flex;gap:3px}
 .parts i{font-style:normal;font-size:10px;font-weight:750;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--soft);color:var(--mute);opacity:.6}
 .parts i.on{background:var(--acc-soft);color:var(--acc);opacity:1}
@@ -281,13 +279,6 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .hbc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .hbc .lbl{display:flex;align-items:center;gap:6px}
 .hbc .lbl i{font-style:normal;font-size:10px;font-weight:750;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)}
-.perf{margin-top:6px;background:var(--soft);border-radius:10px;padding:12px 14px}
-.perf-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.perf-h .tot{font-size:12.5px;color:var(--mute);flex:1}
-.log{margin-top:10px}
-.log th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);text-align:left;font-weight:650;padding:0 4px 4px}
-.log td{padding:2px 4px}
-.log .in{padding:5px 8px}
 .quickadd{display:flex;gap:8px;margin-top:10px;padding:8px;border:1.5px dashed var(--line2);border-radius:var(--r);background:var(--panel)}
 .quickadd .in{border-color:transparent;box-shadow:none;background:transparent}
 .quickadd .in:focus{box-shadow:none}
@@ -365,6 +356,61 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 
 /* ---------- responsive ---------- */
 .stagetabs,.fab,.mlogo{display:none}
+/* ---------- accounts ---------- */
+.dot.out{background:var(--bad)}.dot.cr{background:var(--good)}
+.tile.money-net{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--panel)),var(--panel))}
+.mhero2{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;padding:22px 24px 18px;margin-bottom:16px;box-shadow:var(--sh2);
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--acc) 16%,var(--panel)) 0%,var(--panel) 62%)}
+.mh-main>span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:650}
+.mh-main b{display:block;font-size:40px;line-height:1.15;letter-spacing:-.03em;font-weight:750;font-variant-numeric:tabular-nums;margin:2px 0}
+.mh-main small{color:var(--mute);font-size:12.5px}
+.mh-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.mh-split>div{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:12px;padding:10px 14px}
+.mh-split span{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mute);font-weight:650;text-transform:uppercase;letter-spacing:.05em}
+.mh-split b{display:block;font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:2px}
+.mh-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:14px;background:var(--soft);gap:2px}
+.mh-bar span{display:block;height:100%;transition:width .3s}.mh-bar .out{background:var(--bad);opacity:.85}.mh-bar .cr{background:var(--good);opacity:.9}
+.mh-month{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}.mh-month b{color:var(--ink)}
+.mleg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.mleg .dot{margin-left:8px}
+.mchart{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end}
+.mc{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.mc-bars{height:132px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:5px;padding:0 4px;border-bottom:1px solid var(--line)}
+.mc-bars span{display:block;width:min(26px,38%);min-height:2px;border-radius:6px 6px 0 0;transition:height .3s}
+.mc-bars .out{background:var(--bad);opacity:.82}.mc-bars .cr{background:var(--good);opacity:.9}
+.mc em{font-style:normal;font-size:11.5px;color:var(--mute);font-weight:600}.mc.now em{color:var(--ink);font-weight:750}
+.cats{display:flex;flex-direction:column;gap:11px}
+.cr-t{display:flex;align-items:baseline;gap:8px;font-size:13px}.cr-t span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cr-t b{font-variant-numeric:tabular-nums}.cr-t i{font-style:normal;color:var(--mute);font-size:12px;width:34px;text-align:right}
+.cr-b{height:7px;border-radius:99px;background:var(--soft);margin-top:5px;overflow:hidden}.cr-b span{display:block;height:100%;border-radius:99px}
+.cr-b .out{background:var(--bad);opacity:.8}.cr-b .cr{background:var(--good);opacity:.85}
+.mform .mf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mf-grid{display:grid;grid-template-columns:1.1fr .9fr 1.2fr 1.6fr;gap:0 12px}
+.in.big{font-size:20px;font-weight:700;padding:9px 12px;font-variant-numeric:tabular-nums}
+.mf-chips{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 12px}
+.mf-act{display:flex;justify-content:flex-end}
+.btn.primary.credit{background:var(--good);border-color:var(--good);color:#fff}
+.mfilters .in{width:auto;min-width:140px}.mfilters input[type=search]{flex:1;min-width:150px}
+.lgroup{margin-bottom:6px}
+.lg-h{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;padding:10px 4px 6px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.lg-h b{color:var(--ink);font-size:13.5px;margin-right:auto}
+.lrow{position:relative;display:grid;grid-template-columns:138px 190px 1fr 230px 34px;gap:8px;align-items:center;padding:7px 4px 7px 12px;border-bottom:1px solid var(--line)}
+.lrow::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--bad)}.lrow.cr::before{background:var(--good)}
+.lrow .in{padding:6px 8px}
+.l-t{display:flex;gap:6px;align-items:center}
+.mtype{border:0;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--bad-soft);color:var(--bad);white-space:nowrap}.mtype.cr{background:var(--good-soft);color:var(--good)}
+.l-a{flex:1;min-width:0}.l-a.out input{color:var(--bad)}.l-a.cr input{color:var(--good)}.l-a input{font-weight:650;font-variant-numeric:tabular-nums}
+.lfoot{display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:flex-end;padding:12px 4px 0;font-size:12.5px;color:var(--mute)}.lfoot span:first-child{margin-right:auto}.lfoot b{color:var(--ink)}.lfoot b.pos{color:var(--good)}.lfoot b.negv{color:var(--bad)}
+.mrecent .mr{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.mrecent .mr:last-child{border-bottom:0}.mr-d{color:var(--mute);font-size:12.5px}.mr-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mr-a{font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.mf-grid{grid-template-columns:1fr 1fr}.lrow{grid-template-columns:130px 160px 1fr 210px 34px}}
+@media (max-width:860px){
+  .mhero2{padding:18px 16px 14px;border-radius:14px}.mh-main b{font-size:34px}.mh-split b{font-size:19px}
+  .mchart{gap:6px}.mc-bars{height:104px}
+  .lrow{grid-template-columns:1fr 1fr 36px;grid-template-areas:"d c x" "n n n" "t t t";gap:6px;padding:10px 4px 10px 12px}
+  .l-d{grid-area:d}.l-c{grid-area:c}.l-n{grid-area:n}.l-t{grid-area:t}.l-x{grid-area:x}
+  .mf-act .btn{width:100%;justify-content:center;padding:11px}
+}
+@media (max-width:480px){.mf-grid{grid-template-columns:1fr}.mf-amt{grid-column:auto}.mfilters .seg{width:100%}.mfilters .seg button{flex:1;justify-content:center}.mfilters .in{flex:1;min-width:120px}}
 /* ---------- reels ---------- */
 .reels-in{min-height:120px;resize:vertical;font-size:13px}
 .reels-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -490,9 +536,6 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
   .aitem.open .ahead .acts{order:4;margin-left:auto}
   .aitem.open .ahead .acts .iconbtn{width:34px;height:34px}
   .abody{padding:12px}
-  .perf{padding:12px}
-  .perf-h{display:grid;grid-template-columns:1fr auto;gap:6px 10px}
-  .perf-h .tot{grid-column:1/-1;order:3}
   /* data tables become stacked cards */
   .wrap{overflow:visible;margin:0}
   .data thead{display:none}
@@ -507,14 +550,6 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
   .data tfoot tr{border-bottom:0;background:var(--soft);border-radius:10px;padding:12px}
   .data .bar{display:none}
   /* daily log rows become compact grids */
-  .log thead{display:none}
-  .log,.log tbody{display:block}
-  .log tr{display:grid;grid-template-columns:1.35fr 1fr .8fr 36px;grid-template-areas:"d s o x" "n n n n";gap:6px;padding:8px 0;border-bottom:1px dashed var(--line2);align-items:end}
-  .log td{padding:0;min-width:0}
-  .log td::before{content:attr(data-label);display:block;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:2px}
-  .log td:nth-child(1){grid-area:d}.log td:nth-child(2){grid-area:s}.log td:nth-child(3){grid-area:o}.log td:nth-child(4){grid-area:n}.log td:nth-child(5){grid-area:x}
-  .log td:nth-child(4)::before,.log td:nth-child(5)::before{display:none}
-  .log .in{padding:7px 8px}
   .quickadd .btn{display:none}
 }
 </style>
@@ -527,6 +562,7 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
       <a href="#/" data-nav="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
       <a href="#/board" data-nav="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Products</span></a>
       <a href="#/calc" data-nav="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01M9 18h6"/></svg><span>Calculator</span></a>
+      <a href="#/money" data-nav="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></svg><span>Accounts</span></a>
       <a href="#/reels" data-nav="reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="m10 12 5 3-5 3z"/></svg><span>Reels</span></a>
       <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
     </nav>
@@ -802,7 +838,7 @@ const pn = v => v >= 0 ? 'pos' : 'negv';
 function defaultDefaults() {
   return { mode: 'aggregator', orders: 1000, cac: null, deliveryPct: 35, rto: 65, shipping: 0, shippingBasis: 'all', packaging: 0 };
 }
-function emptyData() { return { version: 1, settings: { defaults: defaultDefaults(), tags: DEFAULT_TAGS.slice(), tagsV: 2 }, products: [], scratch: exampleCalc() }; }
+function emptyData() { return { version: 1, settings: { defaults: defaultDefaults(), tags: DEFAULT_TAGS.slice(), tagsV: 2 }, products: [], money: { entries: [] }, scratch: exampleCalc() }; }
 function calcFrom(d) {
   return { mode: d.mode, aov: null, orders: d.orders, cac: d.cac, deliveryPct: d.deliveryPct, cogs: null, shipping: d.shipping, shippingBasis: d.shippingBasis, rto: d.rto, packaging: d.packaging };
 }
@@ -824,8 +860,6 @@ function normalize(d) {
     for (const a of p.angles) {
       a.id = a.id || uid();
       if (!ANGLE_STATUS.includes(a.status)) a.status = 'Idea';
-      a.log = Array.isArray(a.log) ? a.log : [];
-      for (const l of a.log) l.id = l.id || uid();
     }
     for (const pg of p.pages) pg.id = pg.id || uid();
     p.tags = Array.isArray(p.tags) ? p.tags.filter(t => typeof t === 'string' && t.trim()) : [];
@@ -848,6 +882,10 @@ function normalize(d) {
       .sort((a, b) => ((has(a.order) ? a.order : 1e9) - (has(b.order) ? b.order : 1e9)) || stageSortKey(b).localeCompare(stageSortKey(a)))
       .forEach((p, i) => { p.order = i; });
   }
+  d.money = (d.money && typeof d.money === 'object') ? d.money : {};
+  d.money.entries = (Array.isArray(d.money.entries) ? d.money.entries : []).filter(e => e && typeof e === 'object').map(e => ({
+    id: e.id || uid(), type: e.type === 'in' ? 'in' : 'out', date: typeof e.date === 'string' ? e.date : today(),
+    amount: has(e.amount) ? num(e.amount) : null, cat: String(e.cat || ''), note: String(e.note || ''), createdAt: e.createdAt || Date.now() }));
   d.scratch = Object.assign(exampleCalc(), d.scratch || {});
   return d;
 }
@@ -888,22 +926,6 @@ function calcModel(c, p) {
     margin: deliveredRevenue > 0 ? net / deliveredRevenue : NaN,
   };
 }
-function statsFrom(spend, orders, p) {
-  const m = calcModel({ ...p.calc, orders, cac: orders > 0 ? spend / orders : 0 }, p);
-  const net = orders > 0 ? m.net : -spend;
-  return { spend, orders, cpa: orders > 0 ? spend / orders : NaN, roas: spend > 0 ? orders * m.aov / spend : NaN, net, roi: spend > 0 ? net / spend : NaN };
-}
-function angleStats(a, p) {
-  let s = 0, o = 0;
-  for (const l of a.log) { s += num(l.spend); o += num(l.orders); }
-  return statsFrom(s, o, p);
-}
-function productStats(p) {
-  let s = 0, o = 0;
-  for (const a of p.angles) for (const l of a.log) { s += num(l.spend); o += num(l.orders); }
-  return statsFrom(s, o, p);
-}
-
 /* ---------------- GitHub storage ---------------- */
 function b64encode(str) {
   const bytes = new TextEncoder().encode(str);
@@ -1134,6 +1156,7 @@ function autoGrow(el) { el.style.height = 'auto'; el.style.height = (el.scrollHe
 /* scope string -> object being edited */
 function resolve(scope) {
   const [t, a, b, c] = scope.split(':');
+  if (t === 'm') return S.data.money.entries.find(x => x.id === a);
   if (t === 'settings') return S.data.settings.defaults;
   if (t === 'scratch') return S.data.scratch;
   const p = getP(a); if (!p) return null;
@@ -1142,7 +1165,6 @@ function resolve(scope) {
   if (t === 'pg') return p.pages.find(x => x.id === b);
   const an = p.angles.find(x => x.id === b);
   if (t === 'a') return an;
-  if (t === 'l') return an && an.log.find(x => x.id === c);
   return null;
 }
 
@@ -1158,22 +1180,12 @@ function viewDashboard() {
   const ps = S.data.products;
   const by = k => ps.filter(p => p.status === k);
   const live = by('live');
-  let ls = 0, lo = 0, ln = 0, allSpend = 0;
-  const liveRows = live.map(p => {
-    const st = productStats(p);
-    ls += st.spend; lo += st.orders; ln += st.net;
-    let best = null;
-    for (const a of p.angles) { const s = angleStats(a, p); if (s.spend > 0 && (!best || s.roi > best.s.roi)) best = { a, s }; }
-    return { p, st, best };
-  }).sort((x, y) => y.st.spend - x.st.spend);
-  for (const p of ps) allSpend += productStats(p).spend;
-
-  const angles = [];
-  for (const p of ps) p.angles.forEach((a, i) => { const s = angleStats(a, p); if (s.spend > 0) angles.push({ p, a, i, s }); });
-  angles.sort((x, y) => (y.s.roi || -1e9) - (x.s.roi || -1e9));
+  const liveRows = live.map(p => ({ p, m: calcModel(p.calc, p) })).sort((x, y) => (isFinite(y.m.net) ? y.m.net : -1e9) - (isFinite(x.m.net) ? x.m.net : -1e9));
   const pipe = by('pipeline').map(p => ({ p, m: calcModel(p.calc, p) })).sort((x, y) => (y.m.roi || -1e9) - (x.m.roi || -1e9));
+  const ents = S.data.money.entries;
+  const tAll = mTotals(ents), tMon = mTotals(ents.filter(e => monthKey(e) === today().slice(0, 7)));
 
-  if (!ps.length) return banner() + `<div class="empty"><b>Welcome to Store HQ</b>Add your first product to start building your pipeline.<br><button class="btn primary" data-act="add-product">${I.plus}Add product</button></div>`;
+  if (!ps.length && !ents.length) return banner() + `<div class="empty"><b>Welcome to Store HQ</b>Add your first product to start building your pipeline, or log your first account entry.<br><button class="btn primary" data-act="add-product">${I.plus}Add product</button> <a class="btn" href="#/money">${I.wallet}Open Accounts</a></div>`;
 
   return banner() + `
   <div class="tiles">
@@ -1181,30 +1193,27 @@ function viewDashboard() {
     <a class="tile" href="#/board"><span><i class="dot live"></i>Live</span><b>${live.length}</b><small>running now</small></a>
     <a class="tile" href="#/board"><span><i class="dot stopped"></i>Stopped</span><b>${by('stopped').length}</b><small>paused or killed</small></a>
     <div class="tile"><span>Live daily budget</span><b>${inr(live.reduce((s, p) => s + num(p.dailyBudget), 0))}</b><small>per day across ${live.length} product${live.length === 1 ? '' : 's'}</small></div>
-    <div class="tile"><span>Live ad spend</span><b>${inr(ls)}</b><small>All-time ${inr(allSpend)}</small></div>
-    <div class="tile"><span>Live orders</span><b>${n0(lo)}</b><small>Blended CPA ${inr(lo ? ls / lo : NaN)}</small></div>
-    <div class="tile"><span>Live est. profit</span><b class="${pn(ln)}">${inr(ln)}</b><small>ROI ${pct(ls ? ln / ls : NaN, 1)}</small></div>
+  </div>
+  <div class="tiles">
+    <a class="tile money-net" href="#/money"><span>${I.wallet}Account net</span><b class="${pn(tAll.net)}">${inr(tAll.net)}</b><small>credited − spent, all time</small></a>
+    <a class="tile" href="#/money"><span><i class="dot out"></i>Spent this month</span><b>${inr(tMon.out)}</b><small>All-time ${inr(tAll.out)}</small></a>
+    <a class="tile" href="#/money"><span><i class="dot cr"></i>Credited this month</span><b>${inr(tMon.inn)}</b><small>All-time ${inr(tAll.inn)}</small></a>
   </div>
 
   <section class="card">
     <div class="card-h"><h3>Live products</h3><a href="#/board">All products →</a></div>
     ${liveRows.length ? `<div class="wrap"><table class="data">
-      <thead><tr><th>Product</th><th>Budget/day</th><th>Spend</th><th>Orders</th><th>CPA</th><th>ROAS</th><th>Est. profit</th><th>ROI</th><th class="l">Best angle</th></tr></thead>
-      <tbody>${liveRows.map(({ p, st, best }) => `<tr data-act="open" data-id="${p.id}">
-        <td><b>${esc(p.name || 'Untitled')}</b>${p.tags.length ? ' ' + p.tags.map(tagChip).join(' ') : ''}</td><td>${num(p.dailyBudget) ? inr(num(p.dailyBudget)) : '<span class="mute">—</span>'}</td><td>${inr(st.spend)}</td><td>${n0(st.orders)}</td><td>${inr(st.cpa)}</td><td>${xx(st.roas)}</td>
-        <td class="${pn(st.net)}">${inr(st.net)}</td><td><span class="badge ${st.spend ? pn(st.roi) : ''}">${pct(st.roi, 1)}</span></td>
-        <td class="l">${best ? esc(best.a.title || 'Untitled angle') + ` <span class="mute">(${pct(best.s.roi, 0)})</span>` : '<span class="mute">—</span>'}</td></tr>`).join('')}</tbody>
+      <thead><tr><th>Product</th><th>Budget/day</th><th>Selling price</th><th>Net profit (calc)</th><th>ROI (calc)</th></tr></thead>
+      <tbody>${liveRows.map(({ p, m }) => `<tr data-act="open" data-id="${p.id}">
+        <td><b>${esc(p.name || 'Untitled')}</b>${p.tags.length ? ' ' + p.tags.map(tagChip).join(' ') : ''}</td><td>${num(p.dailyBudget) ? inr(num(p.dailyBudget)) : '<span class="mute">—</span>'}</td><td>${inr(num(p.sellingPrice) || NaN)}</td>
+        <td class="${pn(m.net)}">${inr(m.net)}</td><td><span class="badge ${isFinite(m.roi) ? pn(m.roi) : ''}">${pct(m.roi, 1)}</span></td></tr>`).join('')}</tbody>
     </table></div>` : `<p class="hint" style="margin:0">No live products yet. Move a product from Pipeline to Live on the <a href="#/board">board</a>.</p>`}
   </section>
 
   <section class="card">
-    <h3>Top angles by ROI</h3>
-    ${angles.length ? `<div class="wrap"><table class="data">
-      <thead><tr><th>Angle</th><th class="l">Product</th><th class="l">Status</th><th>Spend</th><th>Orders</th><th>CPA</th><th>Est. profit</th><th>ROI</th></tr></thead>
-      <tbody>${angles.slice(0, 12).map(({ p, a, i, s }) => `<tr data-act="open" data-id="${p.id}" data-angle="${a.id}">
-        <td class="l"><span class="mute">A${i + 1}</span> <b>${esc(a.title || 'Untitled angle')}</b></td><td class="l">${esc(p.name)}</td><td class="l"><span class="tag st-${a.status.toLowerCase()}">${esc(a.status)}</span></td>
-        <td>${inr(s.spend)}</td><td>${n0(s.orders)}</td><td>${inr(s.cpa)}</td><td class="${pn(s.net)}">${inr(s.net)}</td><td><span class="badge ${pn(s.roi)}">${pct(s.roi, 1)}</span></td></tr>`).join('')}</tbody>
-    </table></div>` : `<p class="hint" style="margin:0">Log daily spend &amp; orders on your angles to see which ones win.</p>`}
+    <div class="card-h"><h3>Recent account activity</h3><a href="#/money">Accounts →</a></div>
+    ${ents.length ? `<div class="mrecent">${mSorted(ents).slice(0, 5).map(e => `<div class="mr"><span class="mr-d">${esc(mDate(e.date))}</span><span class="mr-c"><b>${esc(e.cat || 'Other')}</b>${e.note ? ' <span class="mute">' + esc(e.note) + '</span>' : ''}</span><span class="mr-a ${e.type === 'in' ? 'pos' : 'negv'}">${e.type === 'in' ? '+' : '−'}${inr(num(e.amount))}</span></div>`).join('')}</div>`
+      : `<p class="hint" style="margin:0">Nothing logged yet. Add the money you put into Meta and what gets credited back in <a href="#/money">Accounts</a>.</p>`}
   </section>
 
   <section class="card">
@@ -1218,14 +1227,8 @@ function viewDashboard() {
 }
 
 function cardHTML(p) {
-  const st = productStats(p);
-  let line;
-  if (p.status === 'pipeline') {
-    const m = calcModel(p.calc, p);
-    line = m.orders && m.aov ? `<span class="mute">Projected</span><span class="badge ${pn(m.net)}">${inr(m.net)}</span><span>ROI ${pct(m.roi, 0)}</span>` : '<span class="mute">Add prices to see projection</span>';
-  } else if (st.spend > 0) {
-    line = `<span>${inr(st.spend)} spent</span><span>ROAS ${xx(st.roas)}</span><span class="badge ${pn(st.net)}">${inr(st.net)}</span>`;
-  } else line = '<span class="mute">No spend logged</span>';
+  const m = calcModel(p.calc, p);
+  const line = m.orders && m.aov ? `<span class="mute">${p.status === 'pipeline' ? 'Projected' : 'Calculator'}</span><span class="badge ${pn(m.net)}">${inr(m.net)}</span><span>ROI ${pct(m.roi, 0)}</span>` : '<span class="mute">Add prices to see projection</span>';
   const img = safeUrl(p.image);
   const bud = num(p.dailyBudget) && p.status !== 'stopped' ? `<span class="budget" title="Daily budget">${I.wallet}${inr(num(p.dailyBudget))}/day</span>` : '';
   const col = colItems(p.status); const idx = col.indexOf(p);
@@ -1313,7 +1316,6 @@ function calcBlock(scope, c, p) {
             <option value="delivered" ${c.shippingBasis === 'delivered' ? 'selected' : ''}>Delivered orders only</option></select>`) : ''}
         ${f('packaging', 'Packaging', '₹/order')}
       </div>
-      ${p ? `<button class="btn sm" data-act="use-actuals" data-id="${p.id}" title="Sets Total orders and CAC from the spend & orders logged on this product's angles">Use actual orders &amp; CAC from angles</button>` : ''}
     </div>
     <div class="calc-out" data-derived="calc|${scope}">${calcOut(scope)}</div>
   </div>`;
@@ -1391,7 +1393,6 @@ function calcBlockMobile(scope, c, p) {
           <option value="delivered" ${c.shippingBasis === 'delivered' ? 'selected' : ''}>Delivered only</option></select></label>` : ''}
       ${mRow(scope, c, 'packaging', 'Packaging', 'per order', { pre: '₹', ph: '0' })}
     </div>
-    ${p ? `<button class="btn mact" data-act="use-actuals" data-id="${p.id}">Use real orders &amp; CAC from angles</button>` : ''}
     <div data-derived="mbe|${scope}">${mBreakEven(scope)}</div>
     <details class="mbreak"><summary>Full P&amp;L breakdown ${I.chev}</summary><div data-derived="mtable|${scope}">${mTable(scope)}</div></details>
   </div>`;
@@ -1436,37 +1437,6 @@ function mBreakEven(scope) {
 function mTable(scope) { const { m } = calcCtx(scope); return m ? plTable(m) : ''; }
 
 /* ---------- angles ---------- */
-function angleStatsLine(p, a) {
-  const s = angleStats(a, p);
-  if (!s.spend && !s.orders) return '';
-  return `<span>${inr(s.spend)}</span><span>${n0(s.orders)} ord</span><span class="badge ${pn(s.roi)}">${pct(s.roi, 0)}</span>`;
-}
-function angleTotals(p, a) {
-  const s = angleStats(a, p);
-  if (!s.spend && !s.orders) return 'No data logged yet — add a row per day from your ads manager.';
-  return `${inr(s.spend)} spend · ${n0(s.orders)} orders · CPA ${inr(s.cpa)} · ROAS ${xx(s.roas)} · Est. profit <b class="${pn(s.net)}">${inr(s.net)}</b> · ROI <b class="${pn(s.roi)}">${pct(s.roi, 1)}</b>`;
-}
-function angleSummary(p) {
-  const rows = p.angles.map((a, i) => ({ a, i, s: angleStats(a, p) }));
-  const withSpend = rows.filter(r => r.s.spend > 0);
-  if (!withSpend.length) return '';
-  const tot = productStats(p);
-  const best = withSpend.reduce((b, r) => (!b || r.s.roi > b.s.roi) ? r : b, null);
-  return `<section class="card">
-    <div class="card-h"><h3>Angle performance</h3><span class="hint" style="margin:0">Est. profit uses this product's delivery %, COGS &amp; RTO</span></div>
-    <div class="wrap"><table class="data">
-    <thead><tr><th>Angle</th><th class="l">Status</th><th>Spend</th><th class="l">Share</th><th>Orders</th><th>CPA</th><th>ROAS</th><th>Est. profit</th><th>ROI</th></tr></thead>
-    <tbody>${withSpend.map(({ a, i, s }) => `<tr data-act="focus-angle" data-angle="${a.id}" style="cursor:pointer">
-      <td class="l">${best && best.a === a ? '<span class="star" title="Best ROI">★</span> ' : ''}<span class="mute">A${i + 1}</span> <b>${esc(a.title || 'Untitled angle')}</b></td>
-      <td class="l"><span class="tag st-${a.status.toLowerCase()}">${esc(a.status)}</span></td>
-      <td>${inr(s.spend)}</td>
-      <td class="l"><span class="bar" style="width:${tot.spend ? Math.round(60 * s.spend / tot.spend) : 0}px"></span>${pct(tot.spend ? s.spend / tot.spend : NaN, 0)}</td>
-      <td>${n0(s.orders)}</td><td>${inr(s.cpa)}</td><td>${xx(s.roas)}</td>
-      <td class="${pn(s.net)}">${inr(s.net)}</td><td><span class="badge ${pn(s.roi)}">${pct(s.roi, 1)}</span></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td class="l">Total</td><td></td><td>${inr(tot.spend)}</td><td></td><td>${n0(tot.orders)}</td><td>${inr(tot.cpa)}</td><td>${xx(tot.roas)}</td>
-      <td class="${pn(tot.net)}">${inr(tot.net)}</td><td>${pct(tot.roi, 1)}</td></tr></tfoot>
-  </table></div></section>`;
-}
 function partsHTML(a) {
   return `<span class="parts" title="Hook / Body / CTA written">${[['H', a.hook], ['B', a.body], ['C', a.cta]].map(([k, v]) => `<i class="${(v || '').trim() ? 'on' : ''}">${k}</i>`).join('')}</span>`;
 }
@@ -1483,7 +1453,7 @@ function angleItem(p, a, i) {
           <div class="atitle">${a.title ? esc(a.title) : '<span class="untitled">Untitled angle</span>'}<span class="tag st-${st}">${esc(a.status)}</span></div>
           <div class="aidea ${preview ? '' : 'none'}">${preview ? esc(preview) : 'No ideation yet — click to write it'}</div>
         </div>
-        <div class="aright"><div class="astats">${angleStatsLine(p, a)}</div>${partsHTML(a)}</div>
+        <div class="aright">${partsHTML(a)}</div>
         <span class="chev">${I.chev}</span>
       </div>
     </article>`;
@@ -1509,17 +1479,6 @@ function angleItem(p, a, i) {
         <label class="f"><span class="lbl"><i>B</i>Body</span>${ta(sc, 'body', a.body, 'Problem → product → proof → benefits', 3)}</label>
         <label class="f"><span class="lbl"><i>C</i>CTA</span>${ta(sc, 'cta', a.cta, 'Offer, urgency, COD available…', 3)}</label>
       </div>
-      <div class="perf">
-        <div class="perf-h"><h4>Performance</h4><span class="tot" data-derived="angletot|${p.id}|${a.id}">${angleTotals(p, a)}</span>
-          <button class="btn sm" data-act="add-log" data-id="${p.id}" data-angle="${a.id}">${I.plus}Add day</button></div>
-        ${a.log.length ? `<table class="log"><thead><tr><th style="width:150px">Date</th><th style="width:130px">Spend ₹</th><th style="width:100px">Orders</th><th>Note</th><th style="width:34px"></th></tr></thead>
-        <tbody>${a.log.map(l => { const ls = `l:${p.id}:${a.id}:${l.id}`; return `<tr>
-          <td>${inp(ls, 'date', l.date, { type: 'date' })}</td>
-          <td>${inp(ls, 'spend', l.spend, { type: 'num', ph: '₹ spend' })}</td>
-          <td>${inp(ls, 'orders', l.orders, { type: 'num', ph: 'orders' })}</td>
-          <td>${inp(ls, 'note', l.note, { ph: 'Budget change, creative swap…' })}</td>
-          <td><button class="iconbtn del" title="Remove row" data-act="del-log" data-id="${p.id}" data-angle="${a.id}" data-log="${l.id}">${I.x}</button></td></tr>`; }).join('')}</tbody></table>` : ''}
-      </div>
     </div>
   </article>`;
 }
@@ -1528,8 +1487,7 @@ function tabAngles(p) {
   const counts = {}; for (const a of p.angles) counts[a.status] = (counts[a.status] || 0) + 1;
   const f = S.angleFilter;
   const list = p.angles.map((a, i) => ({ a, i })).filter(({ a }) => f === 'All' || a.status === f);
-  return `${angleSummary(p)}
-  ${p.angles.length ? `<div class="afilter">
+  return `${p.angles.length ? `<div class="afilter">
       ${['All', ...ANGLE_STATUS].filter(s => s === 'All' || counts[s]).map(s => `<button class="chip ${f === s ? 'on' : ''}" data-act="filter-angles" data-f="${s}">${s} ${s === 'All' ? p.angles.length : counts[s]}</button>`).join('')}
       ${isPhone() ? `<span style="flex:1"></span><button class="iconbtn" title="Expand all" data-act="expand-all" data-id="${p.id}">${I.expand}</button><button class="iconbtn" title="Collapse all" data-act="collapse-all">${I.collapse}</button>` : ''}
     </div>` : ''}
@@ -1545,16 +1503,7 @@ function tabAngles(p) {
 
 function tabOverview(p) {
   const sc = `p:${p.id}`;
-  const st = productStats(p);
-  return `${st.spend > 0 ? `<div class="kstrip">
-      <div><span>Ad spend</span><b>${inr(st.spend)}</b></div>
-      <div><span>Orders</span><b>${n0(st.orders)}</b></div>
-      <div><span>CPA</span><b>${inr(st.cpa)}</b></div>
-      <div><span>ROAS</span><b>${xx(st.roas)}</b></div>
-      <div><span>Est. profit</span><b class="${pn(st.net)}">${inr(st.net)}</b></div>
-      <div><span>ROI</span><b class="${pn(st.roi)}">${pct(st.roi, 1)}</b></div>
-    </div>` : ''}
-  ${isPhone() ? (() => { const m = calcModel(p.calc, p); return `<a class="card econ-link" href="#/p/${p.id}/economics">
+  return `${isPhone() ? (() => { const m = calcModel(p.calc, p); return `<a class="card econ-link" href="#/p/${p.id}/economics">
       <div class="el-l"><span>${p.status === 'pipeline' ? 'Projected net profit' : 'Net profit (calculator)'}</span><b class="${pn(m.net)}">${inr(m.net)}</b> <span class="badge ${isFinite(m.roi) ? pn(m.roi) : ''}" style="display:inline-block;text-transform:none;letter-spacing:0">ROI ${pct(m.roi, 1)}</span></div>
       <div class="el-r">Economics ${I.chev.replace('<svg', '<svg style="transform:rotate(-90deg);width:16px;height:16px"')}</div></a>`; })() : ''}
   <div class="grid2">
@@ -1729,7 +1678,7 @@ function renderSide() {
   $('#stagelist').innerHTML = STAGES.map(s => `<a href="#/board"><span class="dot ${s.key}"></span>${s.label}<b>${ps.filter(p => p.status === s.key).length}</b></a>`).join('');
 }
 function labelTables(root) {
-  $$('table.data, table.log', root).forEach(t => {
+  $$('table.data', root).forEach(t => {
     const hs = $$('thead th', t).map(th => th.textContent.trim());
     $$('tbody tr, tfoot tr', t).forEach(tr => [...tr.children].forEach((td, i) => td.setAttribute('data-label', hs[i] || '')));
   });
@@ -1745,6 +1694,7 @@ function render() {
     case 'board': html = viewBoard(); title = 'Products'; break;
     case 'p': { html = viewProduct(id, sub); const p = getP(id); title = p ? `Products / ${p.name || 'Untitled'}` : 'Product'; break; }
     case 'calc': html = viewCalc(); title = 'Calculator'; break;
+    case 'money': html = viewMoney(); title = 'Accounts'; break;
     case 'reels': html = viewReels(); title = 'Reels'; break;
     case 'settings': html = viewSettings(); title = 'Settings'; break;
     default: html = viewDashboard(); title = 'Dashboard';
@@ -1766,12 +1716,12 @@ function render() {
 function updateDerived() {
   $$('[data-derived]').forEach(el => {
     const [t, a, b] = el.dataset.derived.split('|');
-    if (t === 'calc') el.innerHTML = calcOut(a);
+    if (t === 'money') el.innerHTML = moneySummaryHTML();
+    else if (t === 'calc') el.innerHTML = calcOut(a);
     else if (t === 'mhero') el.innerHTML = mHero(a);
     else if (t === 'mstick') el.innerHTML = mStick(a);
     else if (t === 'mbe') el.innerHTML = mBreakEven(a);
     else if (t === 'mtable') el.innerHTML = mTable(a);
-    else if (t === 'angletot') { const p = getP(a); const an = p && p.angles.find(x => x.id === b); if (an) el.innerHTML = angleTotals(p, an); }
   });
 }
 function filterBoard() {
@@ -1856,9 +1806,6 @@ const actions = {
     if (S.openAngles.has(id)) S.openAngles.delete(id); else S.openAngles.add(id);
     render();
   },
-  'focus-angle'(el) {
-    S.openAngles.add(el.dataset.angle); S.angleFilter = 'All'; render(); scrollToAngle(el.dataset.angle);
-  },
   'expand-all'(el) { getP(el.dataset.id).angles.forEach(a => S.openAngles.add(a.id)); render(); },
   'collapse-all'() { S.openAngles.clear(); render(); },
   'filter-angles'(el) { S.angleFilter = el.dataset.f; render(); },
@@ -1883,7 +1830,7 @@ const actions = {
   },
   async 'del-angle'(el) {
     const { p, a } = findA(el);
-    const k = await choose('Delete angle?', `“${a.title || 'Untitled angle'}” and its performance log will be removed.`, [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: 'Delete', danger: true, primary: true }]);
+    const k = await choose('Delete angle?', `“${a.title || 'Untitled angle'}” will be removed.`, [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: 'Delete', danger: true, primary: true }]);
     if (k !== 'yes') return;
     p.angles = p.angles.filter(x => x !== a); S.openAngles.delete(a.id);
     markDirty(`Delete angle from ${p.name || 'product'}`); render();
@@ -1893,28 +1840,12 @@ const actions = {
     const txt = `${a.title || ''}\n\nHOOK:\n${a.hook || ''}\n\nBODY:\n${a.body || ''}\n\nCTA:\n${a.cta || ''}`.trim();
     try { await navigator.clipboard.writeText(txt); toast('Angle copied'); } catch { toast('Could not access clipboard', 'error'); }
   },
-  'add-log'(el) {
-    const { p, a } = findA(el);
-    const l = { id: uid(), date: today(), spend: null, orders: null, note: '' }; a.log.push(l);
-    markDirty(`Log performance for ${p.name || 'product'}`); render();
-    const t = $(`[data-scope="l:${p.id}:${a.id}:${l.id}"][data-key="spend"]`); if (t) t.focus();
-  },
-  'del-log'(el) {
-    const { p, a } = findA(el);
-    a.log = a.log.filter(l => l.id !== el.dataset.log); markDirty(`Edit performance for ${p.name || 'product'}`); render();
-  },
   'add-page'(el) { const p = getP(el.dataset.id); p.pages.push({ id: uid(), label: '', url: '' }); markDirty(`Update ${p.name || 'product'}`); render(); },
   'del-page'(el) { const p = getP(el.dataset.id); p.pages = p.pages.filter(x => x.id !== el.dataset.page); markDirty(`Update ${p.name || 'product'}`); render(); },
   'open-link'(el) {
     const input = el.parentElement.querySelector(`[data-key="${el.dataset.src}"]`);
     const u = safeUrl(input && input.value);
     if (u) window.open(u, '_blank', 'noopener'); else toast('Enter a full link starting with https://', 'error');
-  },
-  'use-actuals'(el) {
-    const p = getP(el.dataset.id); const st = productStats(p);
-    if (!st.orders) { toast('No orders logged on this product’s angles yet', 'error'); return; }
-    p.calc.orders = st.orders; p.calc.cac = Math.round(st.cpa * 100) / 100;
-    markDirty(`Update ${p.name || 'product'} calculator`); render(); toast('Calculator now uses your real orders & CAC');
   },
   async 'copy-setup-link'() {
     try { await navigator.clipboard.writeText(setupLink()); toast('Setup link copied. Open it on your phone once.'); }
@@ -2235,6 +2166,167 @@ Object.assign(actions, {
   },
 });
 
+/* ---------------- accounts (money manager) ----------------
+   Every entry is money OUT (added to the Meta account, any expense) or money IN (credited back).
+   Stored in data.money.entries: { id, type: 'out' | 'in', date, amount, cat, note, createdAt } */
+const MONEY_CATS = { out: ['Meta Ads', 'Google Ads', 'Shipping', 'Supplier / stock', 'Tools & software', 'Other'], in: ['Payout / settlement', 'Refund', 'Capital added', 'Other income'] };
+const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 60 };
+const mTotals = list => { let inn = 0, out = 0; for (const e of list) { if (e.type === 'in') inn += num(e.amount); else out += num(e.amount); } return { inn, out, net: inn - out }; };
+const monthKey = e => (e.date || '').slice(0, 7);
+const mMonthLabel = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'No date';
+const mMonthShort = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'short' }) : '—';
+function mDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'; }
+function mSorted(list) { return list.map((e, i) => ({ e, i })).sort((a, b) => (b.e.date || '').localeCompare(a.e.date || '') || (num(b.e.createdAt) - num(a.e.createdAt)) || b.i - a.i).map(x => x.e); }
+function mCats(type) {
+  const seen = new Set(MONEY_CATS[type]); const out = MONEY_CATS[type].slice();
+  for (const e of S.data.money.entries) if (e.type === type && e.cat && !seen.has(e.cat)) { seen.add(e.cat); out.push(e.cat); }
+  return out;
+}
+function mBreakdown(type) {
+  const m = {}; let tot = 0;
+  for (const e of S.data.money.entries) if (e.type === type) { const k = e.cat || 'Other'; m[k] = (m[k] || 0) + num(e.amount); tot += num(e.amount); }
+  return { tot, rows: Object.entries(m).sort((a, b) => b[1] - a[1]) };
+}
+function moneySummaryHTML() {
+  const list = S.data.money.entries;
+  const t = mTotals(list);
+  const cur = today().slice(0, 7), tm = mTotals(list.filter(e => monthKey(e) === cur));
+  const months = []; const base = new Date(); base.setDate(1);
+  for (let i = 5; i >= 0; i--) { const x = new Date(base.getFullYear(), base.getMonth() - i, 1); months.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+  const series = months.map(k => ({ k, ...mTotals(list.filter(e => monthKey(e) === k)) }));
+  const peak = Math.max(1, ...series.flatMap(s => [s.inn, s.out]));
+  const share = t.inn + t.out > 0 ? t.out / (t.inn + t.out) : 0.5;
+  const catCard = (title, type, sub) => {
+    const b = mBreakdown(type);
+    return `<section class="card"><div class="card-h"><h3>${title}</h3><span class="hint" style="margin:0">${sub}</span></div>
+      ${b.rows.length ? `<div class="cats">${b.rows.slice(0, 8).map(([k, v]) => `<div class="crow"><div class="cr-t"><span>${esc(k)}</span><b>${inr(v)}</b><i>${pct(b.tot ? v / b.tot : NaN, 0)}</i></div><div class="cr-b"><span class="${type === 'in' ? 'cr' : type}" style="width:${Math.max(2, Math.round(100 * v / b.tot))}%"></span></div></div>`).join('')}</div>`
+        : `<p class="hint" style="margin:0">Nothing logged yet.</p>`}</section>`;
+  };
+  return `
+  <section class="mhero2">
+    <div class="mh-main"><span>Net position</span><b class="${pn(t.net)}">${inr(t.net)}</b><small>everything credited − everything added or spent</small></div>
+    <div class="mh-split">
+      <div class="out"><span><i class="dot out"></i>Added / spent</span><b>${inr(t.out)}</b></div>
+      <div class="cr"><span><i class="dot cr"></i>Credited</span><b>${inr(t.inn)}</b></div>
+    </div>
+    <div class="mh-bar" title="Share of added/spent vs credited">${t.inn + t.out > 0 ? `<span class="out" style="width:${Math.round(share * 100)}%"></span><span class="cr" style="width:${100 - Math.round(share * 100)}%"></span>` : ''}</div>
+    <div class="mh-month"><b>${mMonthLabel(cur)}</b><span>Spent ${inr(tm.out)}</span><span>Credited ${inr(tm.inn)}</span><span class="${pn(tm.net)}">Net ${inr(tm.net)}</span></div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h3>Last 6 months</h3><span class="mleg"><i class="dot out"></i>Added / spent <i class="dot cr"></i>Credited</span></div>
+    <div class="mchart">${series.map(s => `<div class="mc ${s.k === cur ? 'now' : ''}" title="${esc(mMonthLabel(s.k))}: spent ${inr(s.out)}, credited ${inr(s.inn)}">
+      <div class="mc-bars"><span class="out" style="height:${Math.round(100 * s.out / peak)}%"></span><span class="cr" style="height:${Math.round(100 * s.inn / peak)}%"></span></div>
+      <em>${mMonthShort(s.k)}</em></div>`).join('')}</div>
+  </section>
+  <div class="grid2">${catCard('Where the money went', 'out', 'by category')}${catCard('Where it came from', 'in', 'credits by category')}</div>`;
+}
+function moneyFormInner() {
+  const f = M.form, out = f.type === 'out';
+  if (!f.date) f.date = today();
+  const cats = mCats(f.type);
+  return `
+    <div class="mf-head"><h3>Add entry</h3>
+      <div class="seg" role="group" aria-label="Entry type">
+        <button type="button" class="${out ? 'on' : ''}" data-act="money-type" data-t="out"><i class="dot out"></i>Added / spent</button>
+        <button type="button" class="${out ? '' : 'on'}" data-act="money-type" data-t="in"><i class="dot cr"></i>Credited</button>
+      </div></div>
+    <div class="mf-grid">
+      <label class="f mf-amt"><span>Amount</span><div class="ig"><input class="in big" type="number" step="any" inputmode="decimal" min="0" data-mf="amount" value="${esc(f.amount)}" placeholder="0" required><em>₹</em></div></label>
+      <label class="f"><span>Date</span><input class="in" type="date" data-mf="date" value="${esc(f.date)}"></label>
+      <label class="f"><span>${out ? 'Added to / spent on' : 'Credited from'}</span><input class="in" data-mf="cat" list="mcatlist" value="${esc(f.cat)}" placeholder="${esc(cats[0])}" autocomplete="off"><datalist id="mcatlist">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <label class="f mf-note"><span>Note (optional)</span><input class="in" data-mf="note" value="${esc(f.note)}" placeholder="${out ? 'e.g. Top-up for Shilajit campaign' : 'e.g. Settlement for 3–9 Dec'}" autocomplete="off"></label>
+    </div>
+    <div class="mf-chips">${cats.slice(0, 7).map(c => `<button type="button" class="chip ${f.cat === c ? 'on' : ''}" data-act="money-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="mf-act"><button class="btn primary ${out ? '' : 'credit'}" type="submit">${I.plus}${out ? 'Add spend' : 'Add credit'}</button></div>`;
+}
+function mFiltered() {
+  const q = M.q.trim().toLowerCase();
+  return mSorted(S.data.money.entries).filter(e =>
+    (M.view === 'all' || e.type === M.view) && (!M.cat || (e.cat || 'Other') === M.cat) && (!M.month || monthKey(e) === M.month) &&
+    (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q)));
+}
+function moneyRow(e) {
+  const sc = 'm:' + e.id, out = e.type === 'out', ck = out ? 'out' : 'cr';
+  return `<div class="lrow ${ck}" data-eid="${e.id}">
+    <div class="l-d">${inp(sc, 'date', e.date, { type: 'date' })}</div>
+    <div class="l-c"><input class="in" data-scope="${sc}" data-key="cat" data-type="text" list="mcatlist-${out ? 'out' : 'in'}" value="${esc(e.cat)}" placeholder="Category" autocomplete="off"></div>
+    <div class="l-n">${inp(sc, 'note', e.note, { ph: 'Note' })}</div>
+    <div class="l-t"><button class="mtype ${ck}" data-act="money-flip" data-eid="${e.id}" title="Tap to switch between Added/spent and Credited">${out ? 'Spent' : 'Credited'}</button>
+      <div class="ig l-a ${ck}">${inp(sc, 'amount', e.amount, { type: 'num', ph: '0' })}<em>₹</em></div></div>
+    <button class="iconbtn del l-x" title="Delete entry" data-act="money-del" data-eid="${e.id}">${I.trash}</button>
+  </div>`;
+}
+function moneyLedgerHTML() {
+  const list = mFiltered();
+  if (!list.length) return `<div class="empty" style="padding:26px 10px">${S.data.money.entries.length ? 'No entries match these filters.' : '<b>No entries yet</b>Log what you add to your Meta account (or any expense) and every credit that comes back.'}</div>`;
+  const shown = list.slice(0, M.limit);
+  let h = '', cur = null, grp = [];
+  const flush = () => { if (!grp.length) return; const t = mTotals(grp); h += `<div class="lgroup"><div class="lg-h"><b>${esc(mMonthLabel(cur))}</b><span>Spent ${inr(t.out)}</span><span>Credited ${inr(t.inn)}</span><span class="${pn(t.net)}">Net ${inr(t.net)}</span></div>${grp.map(moneyRow).join('')}</div>`; grp = []; };
+  for (const e of shown) { const k = monthKey(e); if (k !== cur) { flush(); cur = k; } grp.push(e); }
+  flush();
+  const t = mTotals(list);
+  return h + (list.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="money-more">Show ${Math.min(60, list.length - shown.length)} more (${list.length - shown.length} hidden)</button></div>` : '')
+    + `<div class="lfoot"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span>Spent <b>${inr(t.out)}</b></span><span>Credited <b>${inr(t.inn)}</b></span><span>Net <b class="${pn(t.net)}">${inr(t.net)}</b></span></div>`;
+}
+function moneyFiltersHTML() {
+  const ents = S.data.money.entries;
+  const months = [...new Set(ents.map(monthKey))].sort().reverse();
+  const cats = [...new Set(ents.map(e => e.cat || 'Other'))].sort();
+  return `<div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['out', 'Added / spent'], ['in', 'Credited']].map(([k, l]) => `<button type="button" class="${M.view === k ? 'on' : ''}" data-act="money-view" data-v="${k}">${l}</button>`).join('')}</div>
+    <select class="in" id="moneyMonth" aria-label="Month"><option value="">All months</option>${months.map(k => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${esc(mMonthLabel(k))}</option>`).join('')}</select>
+    <select class="in" id="moneyCat" aria-label="Category"><option value="">All categories</option>${cats.map(c => `<option ${M.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <input class="in" id="moneyQ" type="search" placeholder="Search notes…" value="${esc(M.q)}" aria-label="Search">
+    <button class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export CSV</button>`;
+}
+function viewMoney() {
+  const ents = S.data.money.entries;
+  return banner() + `
+  <div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>
+  <form class="card mform" id="moneyForm" data-moneyform autocomplete="off">${moneyFormInner()}</form>
+  <section class="card">
+    <div class="card-h"><h3>Ledger</h3><span class="hint" style="margin:0">Edit any row in place. Tap Spent / Credited to switch its type.</span></div>
+    <div class="toolbar mfilters" id="moneyFilters">${moneyFiltersHTML()}</div>
+    <datalist id="mcatlist-out">${mCats('out').map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="mcatlist-in">${mCats('in').map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div id="moneyLedger">${moneyLedgerHTML()}</div>
+  </section>`;
+}
+function moneyLedgerPaint() { const el = $('#moneyLedger'); if (el) el.innerHTML = moneyLedgerHTML(); }
+function moneyFormPaint() { const el = $('#moneyForm'); if (el) el.innerHTML = moneyFormInner(); }
+function moneyAdd() {
+  const f = M.form, amount = Number(f.amount);
+  if (!(amount > 0)) { toast('Enter an amount', 'error'); const a = $('[data-mf="amount"]'); if (a) a.focus(); return; }
+  const cat = (f.cat || '').trim().replace(/\s+/g, ' ').slice(0, 40) || (f.type === 'out' ? 'Other' : 'Other income');
+  S.data.money.entries.push({ id: uid(), type: f.type, date: f.date || today(), amount, cat, note: (f.note || '').trim().slice(0, 200), createdAt: Date.now() });
+  markDirty(f.type === 'out' ? 'Log spend in Accounts' : 'Log credit in Accounts');
+  toast(f.type === 'out' ? `Added ${inr(amount)} to ${cat}` : `Credited ${inr(amount)}`);
+  f.amount = ''; f.note = '';
+  render();
+  const a = $('[data-mf="amount"]'); if (a) a.focus();
+}
+function csvCell(v) { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+Object.assign(actions, {
+  'money-type'(el) { M.form.type = el.dataset.t === 'in' ? 'in' : 'out'; M.form.cat = ''; moneyFormPaint(); },
+  'money-cat'(el) { M.form.cat = el.dataset.cat; moneyFormPaint(); const a = $('[data-mf="amount"]'); if (a) a.focus(); },
+  'money-view'(el) { M.view = el.dataset.v; M.limit = 60; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
+  'money-more'() { M.limit += 60; moneyLedgerPaint(); },
+  'money-flip'(el) {
+    const e = S.data.money.entries.find(x => x.id === el.dataset.eid); if (!e) return;
+    e.type = e.type === 'in' ? 'out' : 'in'; markDirty('Edit Accounts entry'); render();
+  },
+  async 'money-del'(el) {
+    const e = S.data.money.entries.find(x => x.id === el.dataset.eid); if (!e) return;
+    const k = await choose('Delete this entry?', `${e.type === 'in' ? 'Credit' : 'Spend'} of ${inr(num(e.amount))}${e.cat ? ' · ' + e.cat : ''} on ${mDate(e.date)} will be removed.`, [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: 'Delete', danger: true, primary: true }]);
+    if (k !== 'yes') return;
+    S.data.money.entries = S.data.money.entries.filter(x => x.id !== e.id); markDirty('Delete Accounts entry'); render();
+  },
+  'money-csv'() {
+    const rows = [['Date', 'Type', 'Category', 'Note', 'Amount (INR)'], ...mSorted(S.data.money.entries).map(e => [e.date, e.type === 'in' ? 'Credited' : 'Added/spent', e.cat, e.note, num(e.amount)])];
+    const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'store-hq-accounts-' + today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  },
+});
+
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
   if (e.target.closest('a.ext-link')) return; // external links on cards open normally in a new tab
@@ -2249,6 +2341,8 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'boardSearch') { S.boardQ = el.value; filterBoard(); return; }
   if (el.id === 'reelsText') { R.text = el.value; reelsCount(); return; }
+  if (el.dataset && el.dataset.mf) { M.form[el.dataset.mf] = el.value; if (el.dataset.mf === 'cat') { const o = $('#moneyForm .mf-chips'); if (o) $$('.chip', o).forEach(c => c.classList.toggle('on', c.dataset.cat === el.value)); } return; }
+  if (el.id === 'moneyQ') { M.q = el.value; M.limit = 60; moneyLedgerPaint(); return; }
   if (el.tagName === 'TEXTAREA' && el.classList.contains('grow')) autoGrow(el);
   if (!el.dataset || !el.dataset.scope) return;
   const obj = resolve(el.dataset.scope); if (!obj) return;
@@ -2256,15 +2350,17 @@ document.addEventListener('input', e => {
   if (el.dataset.type === 'num') v = v === '' ? null : Number(v);
   obj[el.dataset.key] = v;
   const [t, pid] = el.dataset.scope.split(':');
-  const p = ['p', 'calc', 'a', 'l', 'pg'].includes(t) ? getP(pid) : null;
+  const p = ['p', 'calc', 'a', 'pg'].includes(t) ? getP(pid) : null;
   if (p) p.updatedAt = Date.now();
-  markDirty(p ? `Update ${p.name || 'product'}` : t === 'scratch' ? 'Update calculator' : 'Update settings');
+  markDirty(p ? `Update ${p.name || 'product'}` : t === 'scratch' ? 'Update calculator' : t === 'm' ? 'Edit Accounts entry' : 'Update settings');
   if (el.classList.contains('pill-select')) el.className = 'in pill-select st-' + String(v).toLowerCase();
   if (t === 'p' && el.dataset.key === 'name') $('#pageTitle').textContent = 'Products / ' + (v || 'Untitled');
   if (el.hasAttribute('data-rerender')) render(); else updateDerived();
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'reelsCookies') { R.cookies = e.target.checked; try { localStorage.setItem('storehq.reels.cookies', R.cookies ? '1' : '0'); } catch {} if (!R.cookies && R.wf === 'outdated') toast('Tap “Update downloader” below once so this option works', 'error'); return; }
+  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 60; moneyLedgerPaint(); return; }
+  if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 60; moneyLedgerPaint(); return; }
   if (e.target.id === 'boardTag') { S.boardTag = e.target.value; filterBoard(); return; }
   if (e.target.id === 'importFile') {
     const file = e.target.files[0]; if (!file) return;
@@ -2277,6 +2373,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('submit', async e => {
+  if (e.target.closest && e.target.closest('[data-moneyform]')) { e.preventDefault(); moneyAdd(); return; }
   const ta_ = e.target.closest('[data-tagadd]');
   if (ta_) {
     e.preventDefault();

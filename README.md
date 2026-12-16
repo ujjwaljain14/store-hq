@@ -38,8 +38,9 @@ On every other device (phone, laptop), do step 4 once. The token is stored only 
 - **Products tab:** a Pipeline → Live → Stopped board. Drag cards between columns or use the → buttons.
 - **Product page:** listing link, listing price, selling price, product pages, notes, and a unit-economics calculator.
 - **Angles:** each angle has a title, ideation, hook, body and CTA, plus a status (Idea / Testing / Winning / Paused / Killed).
-  Log spend and orders per day on each angle. The comparison table shows spend share, CPA, ROAS, estimated profit and ROI per angle.
-  **"Use actual orders & CAC from angles"** feeds your real numbers into the calculator.
+- **Accounts tab:** your money manager. Log every amount you add to your Meta account (or any other expense) as **Added / spent**,
+  and every payout or refund that comes back as **Credited**. You get a net position, a 6-month chart, breakdowns by category,
+  and an editable ledger grouped by month (filter by type, month or category, search notes, export CSV). It's saved in the same `data/store.json`.
 - **Save** (or Ctrl/Cmd + S) commits to GitHub. Unsaved edits survive a page refresh.
 - If you saved from another device in between, you'll be asked whether to keep yours or load theirs.
 - **History / undo:** Settings → "View change history on GitHub". Every save is a commit you can revert.
