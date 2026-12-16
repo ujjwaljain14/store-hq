@@ -463,6 +463,30 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
   .mf-tools{margin-left:0;width:100%}
 }
 @media (max-width:480px){.mfilters input[type=search]{flex-basis:100%}}
+/* ledger v3 */
+.mfilters{margin:2px 0 8px}
+.mf-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mf-top input[type=search]{flex:1;min-width:160px;width:auto}
+.btn.on{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 40%,var(--line));color:var(--acc)}
+.n-b{font-style:normal;background:var(--acc);color:#fff;border-radius:20px;padding:0 6px;font-size:11px;margin-left:4px}
+.mf-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft)}
+.mf-panel .f{margin:0}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.fchips:empty{display:none}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:var(--acc-soft);color:var(--acc);border-radius:20px;padding:3px 6px 3px 11px;font-size:12.5px;font-weight:650;cursor:pointer}
+.fchip i{font-style:normal;font-size:10px;opacity:.7;width:16px;height:16px;border-radius:50%;display:grid;place-items:center}.fchip:hover i{background:rgba(0,0,0,.08)}
+.lnk-b{border:0;background:none;color:var(--acc);font-weight:650;font-size:12.5px;cursor:pointer;padding:2px 4px}
+.lsum{justify-content:flex-start}.ls-x{margin-left:auto;display:flex;gap:6px}
+.ld{display:flex;justify-content:space-between;padding:7px 14px 5px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--mute);background:color-mix(in srgb,var(--soft) 60%,var(--panel));font-variant-numeric:tabular-nums}
+.ld .pos{color:var(--good)}.ld .negv{color:var(--bad)}
+.lcr{grid-template-columns:1fr auto}
+.lcr.wd{grid-template-columns:62px 1fr auto}
+.lcr.sm{grid-template-columns:24px 1fr auto}.lcr.sm.wd{grid-template-columns:24px 62px 1fr auto}
+.c-ck{width:20px;height:20px;border:2px solid var(--line2,var(--line));border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.lcr.picked{background:var(--acc-soft)}.lcr.picked .c-ck{background:var(--acc);border-color:var(--acc)}
+.bulk{position:sticky;bottom:14px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh2,0 8px 24px rgba(16,24,40,.18))}
+.bulk .in{width:auto;flex:1;min-width:130px}.bulk b{margin-right:auto}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+@media (max-width:860px){.mf-panel{grid-template-columns:1fr}.bulk{bottom:78px}.mf-top .seg{width:100%}.mf-top .seg button{flex:1;justify-content:center}.mf-top .btn{flex:1;justify-content:center}}
 /* ---------- reels ---------- */
 .reels-in{min-height:120px;resize:vertical;font-size:13px}
 .reels-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -2230,7 +2254,7 @@ Object.assign(actions, {
    Every entry is money OUT (added to the Meta account, any expense) or money IN (credited back).
    Stored in data.money.entries: { id, type: 'out' | 'in', date, amount, cat, note, createdAt } */
 const MONEY_CATS = { out: ['Meta Ads', 'Google Ads', 'Shipping', 'Supplier / stock', 'Tools & software', 'Other'], in: ['Payout / settlement', 'Refund', 'Capital added', 'Other income'] };
-const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null, tab: 'stats', formOpen: false };
+const M = { form: { type: 'out', date: '', amount: '', cat: '', note: '' }, view: 'all', cat: '', month: '', q: '', limit: 80, sort: 'new', open: {}, edit: null, tab: 'stats', formOpen: false, fOpen: false, selMode: false, sel: new Set() };
 const mTotals = list => { let inn = 0, out = 0; for (const e of list) { if (e.type === 'in') inn += num(e.amount); else out += num(e.amount); } return { inn, out, net: inn - out }; };
 const monthKey = e => (e.date || '').slice(0, 7);
 const mMonthLabel = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : 'No date';
@@ -2300,16 +2324,27 @@ function moneyFormInner() {
     <div class="mf-act"><button class="btn primary ${out ? '' : 'credit'}" type="submit">${I.plus}${out ? 'Add spend' : 'Add credit'}</button></div>`;
 }
 const mFiltersOn = () => !!(M.q.trim() || M.cat || M.month || M.view !== 'all');
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const mPresets = { this: 'This month', last: 'Last month', '30d': 'Last 30 days' };
+function mInRange(e) {
+  const k = M.month; if (!k) return true;
+  if (k === 'this') return monthKey(e) === today().slice(0, 7);
+  if (k === 'last') { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(e) === ymd(d).slice(0, 7); }
+  if (k === '30d') { const d = new Date(); d.setDate(d.getDate() - 30); return (e.date || '') >= ymd(d); }
+  return monthKey(e) === k;
+}
+const mMonthName = k => mPresets[k] || mMonthLabel(k);
 function mFiltered() {
   const q = M.q.trim().toLowerCase();
   let l = mSorted(S.data.money.entries).filter(e =>
-    (M.view === 'all' || e.type === M.view) && (!M.cat || (e.cat || 'Other') === M.cat) && (!M.month || monthKey(e) === M.month) &&
+    (M.view === 'all' || e.type === M.view) && (!M.cat || (e.cat || 'Other') === M.cat) && mInRange(e) &&
     (!q || (e.note || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q) || String(e.amount).includes(q)));
   if (M.sort === 'old') l = l.slice().reverse();
   else if (M.sort === 'big') l = l.slice().sort((x, y) => num(y.amount) - num(x.amount));
   else if (M.sort === 'small') l = l.slice().sort((x, y) => num(x.amount) - num(y.amount));
   return l;
 }
+function mDay(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : 'No date'; }
 function moneyRow(e) { // full editable row (opens when a compact row is tapped)
   const sc = 'm:' + e.id, out = e.type === 'out', ck = out ? 'out' : 'cr';
   return `<div class="lrow editing ${ck}" data-eid="${e.id}">
@@ -2322,28 +2357,35 @@ function moneyRow(e) { // full editable row (opens when a compact row is tapped)
     <button class="btn sm l-done" data-act="money-edit" data-eid="${e.id}">Done</button>
   </div>`;
 }
-function moneyCompact(e, showMonth) {
-  if (M.edit === e.id) return moneyRow(e);
-  const out = e.type === 'out', ck = out ? 'out' : 'cr';
-  return `<div class="lcr ${ck}" data-act="money-edit" data-eid="${e.id}" role="button" tabindex="0" title="Tap to edit">
-    <span class="c-d">${esc(mDate(e.date))}</span>
+function moneyCompact(e, showDate) {
+  if (M.edit === e.id && !M.selMode) return moneyRow(e);
+  const out = e.type === 'out', ck = out ? 'out' : 'cr', picked = M.sel.has(e.id);
+  return `<div class="lcr ${ck} ${M.selMode ? 'sm' : ''} ${picked ? 'picked' : ''} ${showDate ? 'wd' : ''}" data-act="${M.selMode ? 'money-pick' : 'money-edit'}" data-eid="${e.id}" role="button" tabindex="0" title="${M.selMode ? 'Tap to select' : 'Tap to edit'}">
+    ${M.selMode ? `<span class="c-ck">${picked ? '✓' : ''}</span>` : ''}
+    ${showDate ? `<span class="c-d">${esc(mDate(e.date))}</span>` : ''}
     <span class="c-m"><span class="c-cat">${esc(e.cat || 'Other')}</span>${e.note ? `<span class="c-n">${esc(e.note)}</span>` : ''}</span>
     <b class="c-a ${ck}">${out ? '−' : '+'}${inr(num(e.amount))}</b>
   </div>`;
+}
+function moneyDays(list) { // list is date-ordered: add a day sub-header with that day's net
+  let h = '', cur = null, grp = [];
+  const flush = () => { if (!grp.length) return; const t = mTotals(grp); h += `<div class="ld"><span>${esc(mDay(cur))}</span><span class="${pn(t.net)}">${t.net > 0 ? '+' : t.net < 0 ? '−' : ''}${inr(Math.abs(t.net))}</span></div>${grp.map(e => moneyCompact(e, false)).join('')}`; grp = []; };
+  for (const e of list) { if (e.date !== cur) { flush(); cur = e.date; } grp.push(e); }
+  flush(); return h;
 }
 function moneyLedgerHTML() {
   const list = mFiltered();
   if (!list.length) return `<div class="empty" style="padding:26px 10px">${S.data.money.entries.length ? 'No entries match these filters.' : '<b>No entries yet</b>Log what you add to your Meta account (or any expense) and every credit that comes back.'}</div>`;
   const t = mTotals(list), filt = mFiltersOn();
-  const bar = `<div class="lsum"><b>${list.length}</b> entr${list.length === 1 ? 'y' : 'ies'}${filt ? ' match' : ''}
-    <span class="ls-o">Spent <b>${inr(t.out)}</b></span><span class="ls-i">Credited <b>${inr(t.inn)}</b></span><span>Net <b class="${pn(t.net)}">${inr(t.net)}</b></span></div>`;
-  const flat = M.sort === 'big' || M.sort === 'small';
-  if (flat) {
+  const bar = `<div class="lsum"><span><b>${list.length}</b> entr${list.length === 1 ? 'y' : 'ies'}${filt ? ' match' : ''}</span>
+    <span class="ls-o">Spent <b>${inr(t.out)}</b></span><span class="ls-i">Credited <b>${inr(t.inn)}</b></span><span>Net <b class="${pn(t.net)}">${inr(t.net)}</b></span>
+    ${M.sort === 'new' || M.sort === 'old' ? `<span class="ls-x"><button class="lnk-b" data-act="money-all" data-v="1">Expand all</button><button class="lnk-b" data-act="money-all" data-v="0">Collapse all</button></span>` : ''}</div>`;
+  if (M.sort === 'big' || M.sort === 'small') {
     const shown = list.slice(0, M.limit);
-    return bar + `<div class="lgroup flat">${shown.map(moneyCompact).join('')}</div>` + (list.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="money-more">Show more (${list.length - shown.length} hidden)</button></div>` : '');
+    return bar + `<div class="lgroup flat">${shown.map(e => moneyCompact(e, true)).join('')}</div>` + (list.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="money-more">Show more (${list.length - shown.length} hidden)</button></div>` : '');
   }
   const groups = []; for (const e of list) { const k = monthKey(e); const g = groups[groups.length - 1]; if (g && g.k === k) g.l.push(e); else groups.push({ k, l: [e] }); }
-  const body = groups.map((g, i) => {
+  const body = groups.map(g => {
     const gt = mTotals(g.l), open = g.k in M.open ? M.open[g.k] : (filt || g.l.some(e => e.id === M.edit));
     const cats = {}; for (const e of g.l) if (e.type === 'out') cats[e.cat || 'Other'] = (cats[e.cat || 'Other'] || 0) + num(e.amount);
     const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${esc(c)} ${inr(v)}`).join(' · ');
@@ -2351,22 +2393,43 @@ function moneyLedgerHTML() {
       <span class="lg-chev">›</span><b>${esc(mMonthLabel(g.k))}</b><em>${g.l.length}</em>
       <span class="lg-s"><span class="o">${inr(gt.out)}</span><span class="i">${inr(gt.inn)}</span><span class="n ${pn(gt.net)}">${gt.net > 0 ? '+' : ''}${inr(gt.net)}</span></span>
       ${top ? `<small class="lg-top">${top}</small>` : ''}</button>
-      ${open ? `<div class="lg-b">${g.l.map(moneyCompact).join('')}</div>` : ''}</div>`;
+      ${open ? `<div class="lg-b">${moneyDays(g.l)}</div>` : ''}</div>`;
   }).join('');
   return bar + body;
+}
+function moneyChipsHTML() {
+  const c = [];
+  if (M.view !== 'all') c.push(['view', M.view === 'out' ? 'Added / spent' : 'Credited']);
+  if (M.month) c.push(['month', mMonthName(M.month)]);
+  if (M.cat) c.push(['cat', M.cat]);
+  if (M.q.trim()) c.push(['q', '“' + M.q.trim() + '”']);
+  return c.map(([k, l]) => `<button type="button" class="fchip" data-act="money-unf" data-k="${k}">${esc(l)}<i>✕</i></button>`).join('') + (c.length > 1 ? '<button type="button" class="lnk-b" data-act="money-clear">Clear all</button>' : '');
 }
 function moneyFiltersHTML() {
   const ents = S.data.money.entries;
   const months = [...new Set(ents.map(monthKey))].sort().reverse();
   const cats = [...new Set(ents.map(e => e.cat || 'Other'))].sort();
   const sorts = [['new', 'Newest first'], ['old', 'Oldest first'], ['big', 'Largest first'], ['small', 'Smallest first']];
-  return `<div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['out', 'Added / spent'], ['in', 'Credited']].map(([k, l]) => `<button type="button" class="${M.view === k ? 'on' : ''}" data-act="money-view" data-v="${k}">${l}</button>`).join('')}</div>
-    <input class="in" id="moneyQ" type="search" placeholder="Search note, category, amount…" value="${esc(M.q)}" aria-label="Search">
-    <select class="in" id="moneyMonth" aria-label="Month"><option value="">All months</option>${months.map(k => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${esc(mMonthLabel(k))}</option>`).join('')}</select>
-    <select class="in" id="moneyCat" aria-label="Category"><option value="">All categories</option>${cats.map(c => `<option ${M.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-    <select class="in" id="moneySort" aria-label="Sort">${sorts.map(([k, l]) => `<option value="${k}" ${M.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-    <span class="mf-tools"><button class="btn sm" data-act="money-all" data-v="1" title="Expand all months">Expand</button><button class="btn sm" data-act="money-all" data-v="0" title="Collapse all months">Collapse</button>
-    <button class="btn sm" data-act="money-clear">Reset</button><button class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export CSV</button></span>`;
+  const nAct = [M.cat, M.month, M.sort !== 'new'].filter(Boolean).length;
+  return `<div class="mf-top">
+      <div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['out', 'Spent'], ['in', 'Credited']].map(([k, l]) => `<button type="button" class="${M.view === k ? 'on' : ''}" data-act="money-view" data-v="${k}">${l}</button>`).join('')}</div>
+      <input class="in" id="moneyQ" type="search" placeholder="Search…" value="${esc(M.q)}" aria-label="Search">
+      <button type="button" class="btn sm ${M.fOpen || nAct ? 'on' : ''}" data-act="money-fpanel" aria-expanded="${M.fOpen}">Filters${nAct ? ` <em class="n-b">${nAct}</em>` : ''}</button>
+      <button type="button" class="btn sm ${M.selMode ? 'on' : ''}" data-act="money-select">${M.selMode ? 'Cancel select' : 'Select'}</button>
+      <button type="button" class="btn sm" data-act="money-csv" title="Download everything as a spreadsheet file">Export</button>
+    </div>
+    ${M.fOpen ? `<div class="mf-panel">
+      <label class="f"><span>Period</span><select class="in" id="moneyMonth"><option value="">All time</option>${Object.entries(mPresets).map(([k, l]) => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${l}</option>`).join('')}<option disabled>──────</option>${months.map(k => `<option value="${k}" ${M.month === k ? 'selected' : ''}>${esc(mMonthLabel(k))}</option>`).join('')}</select></label>
+      <label class="f"><span>Category</span><select class="in" id="moneyCat"><option value="">All categories</option>${cats.map(c => `<option ${M.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="f"><span>Sort by</span><select class="in" id="moneySort">${sorts.map(([k, l]) => `<option value="${k}" ${M.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>` : ''}`;
+}
+function moneyBulkHTML() {
+  return `<div class="bulk" id="moneyBulk"><b id="bulkN">${M.sel.size} selected</b>
+    <button class="btn sm" data-act="money-pickall">Select all shown</button>
+    <input class="in" id="moneyBulkCat" list="mcatlist-out" placeholder="Set category…" autocomplete="off">
+    <button class="btn sm primary" data-act="money-bulkcat">Apply</button>
+    <button class="btn sm danger" data-act="money-bulkdel">Delete</button></div>`;
 }
 function viewMoney() {
   const n = S.data.money.entries.length;
@@ -2382,12 +2445,15 @@ function viewMoney() {
   ${M.tab === 'stats'
     ? `<div id="moneySummary" data-derived="money">${moneySummaryHTML()}</div>`
     : `<section class="card">
-    <div class="toolbar mfilters" id="moneyFilters">${moneyFiltersHTML()}</div>
+    <div class="mfilters" id="moneyFilters">${moneyFiltersHTML()}</div>
+    <div class="fchips" id="moneyChips">${moneyChipsHTML()}</div>
     <datalist id="mcatlist-out">${mCats('out').map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="mcatlist-in">${mCats('in').map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <div id="moneyLedger">${moneyLedgerHTML()}</div>
+    ${M.selMode ? moneyBulkHTML() : ''}
   </section>`}`;
 }
-function moneyLedgerPaint() { const el = $('#moneyLedger'); if (el) el.innerHTML = moneyLedgerHTML(); }
+function moneyLedgerPaint() { const el = $('#moneyLedger'); if (el) el.innerHTML = moneyLedgerHTML(); const c = $('#moneyChips'); if (c) c.innerHTML = moneyChipsHTML(); const n = $('#bulkN'); if (n) n.textContent = M.sel.size + ' selected'; }
+function moneyFiltersPaint() { const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); }
 function moneyFormPaint() { const el = $('#moneyForm'); if (el) el.innerHTML = moneyFormInner(); }
 function moneyAdd() {
   const f = M.form, amount = Number(f.amount);
@@ -2406,12 +2472,31 @@ Object.assign(actions, {
   'money-close'() { M.formOpen = false; render(); },
   'money-type'(el) { M.form.type = el.dataset.t === 'in' ? 'in' : 'out'; M.form.cat = ''; moneyFormPaint(); },
   'money-cat'(el) { M.form.cat = el.dataset.cat; moneyFormPaint(); const a = $('[data-mf="amount"]'); if (a) a.focus(); },
-  'money-view'(el) { M.view = el.dataset.v; M.limit = 80; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
+  'money-view'(el) { M.view = el.dataset.v; M.limit = 80; moneyFiltersPaint(); },
   'money-more'() { M.limit += 80; moneyLedgerPaint(); },
   'money-edit'(el) { M.edit = M.edit === el.dataset.eid ? null : el.dataset.eid; moneyLedgerPaint(); if (M.edit) { const a = $('.lrow.editing [data-key="amount"]'); if (a) a.focus(); } else updateDerived(); },
   'money-grp'(el) { const k = el.dataset.k; const g = el.closest('.lgroup'); M.open[k] = !g.classList.contains('open'); moneyLedgerPaint(); },
   'money-all'(el) { const on = el.dataset.v === '1'; const ks = [...new Set(mFiltered().map(monthKey))]; M.open = {}; ks.forEach(k => M.open[k] = on); moneyLedgerPaint(); },
-  'money-clear'() { M.view = 'all'; M.cat = ''; M.month = ''; M.q = ''; M.limit = 80; const f = $('#moneyFilters'); if (f) f.innerHTML = moneyFiltersHTML(); moneyLedgerPaint(); },
+  'money-clear'() { M.view = 'all'; M.cat = ''; M.month = ''; M.q = ''; M.limit = 80; moneyFiltersPaint(); },
+  'money-unf'(el) { const k = el.dataset.k; if (k === 'view') M.view = 'all'; else if (k === 'month') M.month = ''; else if (k === 'cat') M.cat = ''; else M.q = ''; M.limit = 80; moneyFiltersPaint(); },
+  'money-fpanel'() { M.fOpen = !M.fOpen; moneyFiltersPaint(); },
+  'money-select'() { M.selMode = !M.selMode; M.sel.clear(); M.edit = null; render(); },
+  'money-pick'(el) { const id = el.dataset.eid; if (M.sel.has(id)) M.sel.delete(id); else M.sel.add(id); moneyLedgerPaint(); },
+  'money-pickall'() { mFiltered().forEach(e => M.sel.add(e.id)); moneyLedgerPaint(); },
+  'money-bulkcat'() {
+    const v = ($('#moneyBulkCat').value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!M.sel.size) return toast('Select some entries first', 'error');
+    if (!v) return toast('Type a category to apply', 'error');
+    S.data.money.entries.forEach(e => { if (M.sel.has(e.id)) e.cat = v; });
+    markDirty('Recategorise Accounts entries'); toast(`Moved ${M.sel.size} entr${M.sel.size === 1 ? 'y' : 'ies'} to ${v}`); M.sel.clear(); render();
+  },
+  async 'money-bulkdel'() {
+    if (!M.sel.size) return toast('Select some entries first', 'error');
+    const n = M.sel.size;
+    const k = await choose(`Delete ${n} entr${n === 1 ? 'y' : 'ies'}?`, 'They will be removed from the ledger. You can still get them back until you press Save.', [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: 'Delete', danger: true, primary: true }]);
+    if (k !== 'yes') return;
+    S.data.money.entries = S.data.money.entries.filter(e => !M.sel.has(e.id)); M.sel.clear(); markDirty('Delete Accounts entries'); render();
+  },
   'money-flip'(el) {
     const e = S.data.money.entries.find(x => x.id === el.dataset.eid); if (!e) return;
     e.type = e.type === 'in' ? 'out' : 'in'; markDirty('Edit Accounts entry'); render();
@@ -2462,9 +2547,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'reelsCookies') { R.cookies = e.target.checked; try { localStorage.setItem('storehq.reels.cookies', R.cookies ? '1' : '0'); } catch {} if (!R.cookies && R.wf === 'outdated') toast('Tap “Update downloader” below once so this option works', 'error'); return; }
-  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
-  if (e.target.id === 'moneySort') { M.sort = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
-  if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 80; moneyLedgerPaint(); return; }
+  if (e.target.id === 'moneyMonth') { M.month = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
+  if (e.target.id === 'moneySort') { M.sort = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
+  if (e.target.id === 'moneyCat') { M.cat = e.target.value; M.limit = 80; moneyFiltersPaint(); return; }
   if (e.target.id === 'boardTag') { S.boardTag = e.target.value; filterBoard(); return; }
   if (e.target.id === 'importFile') {
     const file = e.target.files[0]; if (!file) return;
