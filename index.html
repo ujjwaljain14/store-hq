@@ -492,6 +492,8 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .bulk .in{width:auto;flex:1;min-width:130px}.bulk b{margin-right:auto}
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
 @media (max-width:860px){.mf-panel{grid-template-columns:1fr}.bulk{bottom:78px}.mf-top .seg{width:100%}.mf-top .seg button{flex:1;justify-content:center}.mf-top .btn{flex:1;justify-content:center}}
+.updatebar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--acc);box-shadow:var(--sh2);font-size:13.5px;font-weight:600}
+@media (max-width:860px){.updatebar{bottom:calc(78px + env(safe-area-inset-bottom))}}
 /* ---------- reels ---------- */
 .reels-in{min-height:120px;resize:vertical;font-size:13px}
 .reels-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -2542,6 +2544,28 @@ Object.assign(actions, {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
 });
+
+/* ---------------- stale page check ----------------
+   A tab left open (or cached) keeps running old code. Compare the loaded page's date with the server's. */
+const PAGE_TIME = Date.parse(document.lastModified);
+let lastCheck = 0;
+async function checkForUpdate() {
+  if (!location.protocol.startsWith('http') || $('#updateBar') || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    const t = Date.parse(r.headers.get('last-modified'));
+    if (!r.ok || !(t - PAGE_TIME > 5000) || $('#updateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'updateBar'; bar.className = 'updatebar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>A newer version of Store HQ is available.</span><button type="button" class="btn sm primary">Reload</button>';
+    bar.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(bar);
+  } catch {} // offline: try again later
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+setInterval(checkForUpdate, 10 * 60000);
+checkForUpdate();
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
