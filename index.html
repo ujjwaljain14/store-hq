@@ -526,6 +526,9 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
 .rsetup summary svg{width:18px;height:18px;color:var(--mute);transition:transform .15s}
 .rsetup[open] summary{margin-bottom:14px}
 .rsetup[open] summary svg{transform:rotate(180deg)}
+.ltd{border-top:1px solid var(--line);padding:10px 0}
+.ltd summary{cursor:pointer;font-weight:600}
+.ltd summary .mute{display:block;font-weight:400;font-size:12.5px;margin-left:16px}
 @media (max-width:640px){.reel-grid{grid-template-columns:1fr 1fr;gap:8px}}
 
 @media (max-width:1150px){.grid2{grid-template-columns:1fr}}
@@ -2570,24 +2573,36 @@ setInterval(checkForUpdate, 10 * 60000);
 checkForUpdate();
 
 /* ---------------- load test ----------------
-   Places test orders on the user's own store through its COD form. Runs as a GitHub Actions
-   workflow in the data repo. Its sources are in this repo's loadtest/ folder; "Install" copies them
-   to the data repo, where the user's phones.txt, names.txt and addresses.csv also live (never here:
-   this repo can be public). Each run saves loadtest/results/<id>.json. */
-const LT_WF = 'storehq-loadtest.yml';
-const LT_CODE = [['.github/workflows/' + LT_WF, 'workflow.yml'], ['loadtest/run.js', 'run.js'], ['loadtest/cod_form.js', 'cod_form.js']]; // kept up to date
+   Places test orders on the user's own product pages through their COD forms. "Start" saves a pending test as
+   loadtest/tests/<id>.json in the data repo. A GitHub Actions workflow there wakes every few hours, sends a small
+   batch, saves loadtest/results/<id>.json and closes; it disables itself when nothing is pending, so it costs
+   nothing between tests. Its sources are in this repo's loadtest/ folder; "Install" copies them to the data repo,
+   where the user's phones.txt, names.txt and addresses.csv also live (never here: this repo can be public). */
+const LT_WF = 'storehq-loadtest.yml', LT_WF_PATH = '.github/workflows/' + LT_WF;
+const LT_CODE = [[LT_WF_PATH, 'workflow.yml'], ['loadtest/run.js', 'run.js'], ['loadtest/cod_form.js', 'cod_form.js']]; // kept up to date
 const LT_LISTS = [['loadtest/phones.txt', 'phones.txt'], ['loadtest/names.txt', 'names.txt'], ['loadtest/addresses.csv', 'addresses.csv']]; // created once, then the user's
-const LS_LT = 'storehq.loadtest.v1';
-const L = { state: null, err: '', files: {}, isPrivate: true, busy: '', phones: '', form: { url: '', orders: '1', hours: '0' }, job: null, past: [], shown: null, loop: 0 };
+const LT_CRON = /cron: '17 \*\/(\d+) \* \* \*'/;
+const LS_LT = 'storehq.loadtest.v2';
+const L = { state: null, err: '', files: {}, isPrivate: true, busy: '', phones: '', every: 3, form: { urls: '', total: '20', batch: '5', gap: '1', every: '3' }, job: null, tests: [], past: [], sending: false, shown: null, shownOpen: false, audit: null, loop: 0, loaded: 0 };
 try { const s = JSON.parse(localStorage.getItem(LS_LT)) || {}; Object.assign(L.form, s.form); L.job = s.job || null; } catch {}
-function ltKeep() { try { localStorage.setItem(LS_LT, JSON.stringify({ form: L.form, job: L.job && { id: L.job.id, mode: L.job.mode, t0: L.job.t0, run: L.job.run } })); } catch {} }
+function ltKeep() { try { localStorage.setItem(LS_LT, JSON.stringify({ form: L.form, job: L.job && { id: L.job.id, t0: L.job.t0, run: L.job.run } })); } catch {} }
 const ltBranch = () => gh.cfg().branch || 'main';
 async function ltGet(path) { // { sha, text }, or null when the file isn't there
-  const r = await ghApi(`/contents/${path}?ref=${encodeURIComponent(ltBranch())}`);
+  const url = `/contents/${path}?ref=${encodeURIComponent(ltBranch())}`;
+  const r = await ghApi(url);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(await reelsErr(r, 'Contents: Read and write'));
   const j = await r.json();
-  return { sha: j.sha, text: b64decode(j.content || '') };
+  if (j.content || !j.size) return { sha: j.sha, text: b64decode(j.content || '') };
+  const raw = await ghApi(url, { headers: { Accept: 'application/vnd.github.raw' } }); // over 1 MB
+  if (!raw.ok) throw new Error(await reelsErr(raw, 'Contents: Read and write'));
+  return { sha: j.sha, text: await raw.text() };
+}
+async function ltList(dir) {
+  const r = await ghApi(`/contents/loadtest/${dir}?ref=${encodeURIComponent(ltBranch())}`);
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error(await reelsErr(r, 'Contents: Read and write'));
+  return (await r.json()).filter(f => /^\d{13}-\w+\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort().reverse();
 }
 async function ltPut(path, text, message) {
   const old = L.files[path];
@@ -2596,14 +2611,30 @@ async function ltPut(path, text, message) {
   if (!r.ok) throw new Error(await reelsErr(r, path.startsWith('.github/') ? 'Workflows: Read and write' : 'Contents: Read and write'));
   L.files[path] = { sha: (await r.json()).content.sha, text };
 }
+async function ltDelete(path, message) {
+  const f = await ltGet(path); if (!f) return;
+  const r = await ghApi(`/contents/${path}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, sha: f.sha, branch: ltBranch() }) });
+  if (!r.ok && r.status !== 404) throw new Error(await reelsErr(r, 'Contents: Read and write'));
+}
+async function ltAction(method, path, body) {
+  const r = await ghApi('/actions/' + path, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
+  return r;
+}
+async function ltDispatch(inputs) { // the workflow disables itself when idle, so switch it on first
+  await ltAction('PUT', `workflows/${LT_WF}/enable`);
+  await ltAction('POST', `workflows/${LT_WF}/dispatches`, { ref: ltBranch(), inputs });
+}
 async function ltSource(name) {
   const r = await fetch('loadtest/' + name, { cache: 'no-store' });
   if (!r.ok) throw new Error(`Couldn't load loadtest/${name} from this site (${r.status}).`);
   return r.text();
 }
+const ltWithHours = (text, h) => text.replace(LT_CRON, `cron: '17 */${h} * * *'`);
 const ltLines = t => String(t || '').split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 const ltPhones = t => ltLines(t).join(',').split(/[,;]+/).map(x => x.trim()).filter(Boolean);
 const ltText = p => (L.files[p] || {}).text || '';
+const ltNewId = () => Date.now() + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); // the workflow checks this format
 async function ltCheck() {
   if (L.busy) return;
   L.busy = 'check'; L.err = '';
@@ -2615,16 +2646,32 @@ async function ltCheck() {
     const [got, src] = await Promise.all([Promise.all(paths.map(ltGet)), Promise.all(LT_CODE.map(f => ltSource(f[1])))]);
     L.files = Object.fromEntries(paths.map((p, i) => [p, got[i]]));
     L.phones = ltPhones(ltText('loadtest/phones.txt')).join(', ');
+    L.every = Number((ltText(LT_WF_PATH).match(LT_CRON) || [])[1]) || 3;
+    src[0] = ltWithHours(src[0], L.every); // the chosen hours aren't a difference
     L.state = paths.some(p => !L.files[p]) ? 'missing' : LT_CODE.some(([p], i) => L.files[p].text !== src[i]) ? 'outdated' : 'ok';
-    await ltPast();
+    await ltLoad();
   } catch (e) { L.state = 'error'; L.err = e.message; }
   L.busy = ''; ltPaint();
   if (L.job && !L.loop) ltWatch();
 }
-async function ltPast() {
-  const r = await ghApi(`/contents/loadtest/results?ref=${encodeURIComponent(ltBranch())}`);
-  L.past = r.ok ? (await r.json()).filter(f => /^\d{13}-\w+\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort().reverse().slice(0, 10) : [];
+async function ltLoad() { // pending tests with their progress, past runs, and whether a batch is going out now
+  L.loaded = Date.now();
+  const [ids, results, runs] = await Promise.all([ltList('tests'), ltList('results'), ghApi(`/actions/workflows/${LT_WF}/runs?per_page=10`)]);
+  L.tests = (await Promise.all(ids.map(async id => {
+    const [t, r] = await Promise.all([ltGet(`loadtest/tests/${id}.json`), results.includes(id) ? ltGet(`loadtest/results/${id}.json`) : null]);
+    return t && { id, def: JSON.parse(t.text), res: r && JSON.parse(r.text) };
+  }))).filter(Boolean);
+  L.past = results.filter(id => !ids.includes(id)).slice(0, 12);
+  L.sending = runs.ok && (await runs.json()).workflow_runs.some(x => x.status !== 'completed' && !String(x.display_title).startsWith('loadtest check'));
 }
+setInterval(async () => { // keep the numbers fresh while tests are pending and the tab is being looked at
+  if (route().r !== 'loadtest' || document.hidden || L.busy || !L.tests.length || !gh.ready() || Date.now() - L.loaded < 20000) return;
+  const was = L.tests.map(t => t.id);
+  try { await ltLoad(); } catch { return; }
+  const over = was.find(id => !L.tests.some(t => t.id === id) && L.past.includes(id));
+  if (over && !L.shown) await ltOpen(over).catch(() => {});
+  ltPaint();
+}, 5000);
 async function ltDo(name, fn) { // one GitHub change at a time, with its error shown on the page
   if (L.busy) return;
   L.busy = name; L.err = ''; ltPaint();
@@ -2634,7 +2681,7 @@ async function ltDo(name, fn) { // one GitHub change at a time, with its error s
 function ltInstall() {
   ltDo('install', async () => {
     if (!L.isPrivate) throw new Error('Your data repo is public, so your phone numbers would be too. Make it private first.');
-    for (const [p, f] of LT_CODE) { const t = await ltSource(f); if (ltText(p) !== t) await ltPut(p, t, 'Install Store HQ load test: ' + f); }
+    for (const [p, f] of LT_CODE) { const t = ltWithHours(await ltSource(f), L.every); if (ltText(p) !== t) await ltPut(p, t, 'Install Store HQ load test: ' + f); }
     for (const [p, f] of LT_LISTS) if (!L.files[p]) await ltPut(p, await ltSource(f), 'Add load test ' + f);
     L.state = 'ok'; toast('Load test installed');
   });
@@ -2649,93 +2696,195 @@ function ltSavePhones() {
     L.phones = list.join(', '); toast('Phone numbers saved');
   });
 }
-async function ltStart(mode) {
-  if (L.job && L.job.phase !== 'done') return;
-  const url = L.form.url.trim(), n = Number(L.form.orders), h = Number(L.form.hours || 0), saved = ltPhones(ltText('loadtest/phones.txt'));
-  let host = ''; try { const u = new URL(url); host = u.protocol === 'https:' && /\/products\/[^/]+/.test(u.pathname) ? u.hostname.toLowerCase().replace(/^www\./, '') : ''; } catch {}
-  if (!host) { toast('Paste a product page link, like https://yourstore.com/products/…', 'error'); return; }
-  if (!saved.length) { toast('Save your phone numbers first', 'error'); return; }
-  if (mode === 'place') {
-    if (!Number.isInteger(n) || n < 1 || n > 200) { toast('Orders must be a whole number from 1 to 200', 'error'); return; }
-    if (!(h >= 0 && h <= 5)) { toast('Hours must be from 0 to 5', 'error'); return; }
-    const k = await choose(`Place ${n} real COD order${n > 1 ? 's' : ''} on ${host}?`, `They go to ${url}${h ? `, spread over ${h} hour${h === 1 ? '' : 's'}` : ', one after another'}, using your ${saved.length} phone number${saved.length > 1 ? 's' : ''}. They will look like ordinary orders in Shopify, so cancel them afterwards and don't ship them.`,
-      [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: `Place ${n} order${n > 1 ? 's' : ''}`, primary: true }]);
-    if (k !== 'yes') return;
-  }
-  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); // the workflow checks this format
-  L.shown = null; L.job = { id, mode, t0: Date.now(), phase: 'run', msg: 'Starting…', run: null }; ltKeep(); ltPaint();
-  try {
-    const r = await ghApi(`/actions/workflows/${LT_WF}/dispatches`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: ltBranch(), inputs: { request_id: id, mode, product_url: url, orders: String(mode === 'place' ? n : 1), hours: String(mode === 'place' ? h : 0) } }) });
-    if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
-    ltWatch();
-  } catch (e) { L.job = null; L.err = e.message; ltKeep(); ltPaint(); }
+/* the form */
+function ltPages() { // { urls, bad }
+  const all = [...new Set(L.form.urls.split(/[\s,]+/).filter(Boolean))];
+  const good = u => { try { const x = new URL(u); return x.protocol === 'https:' && /\/products\/[^/]+/.test(x.pathname); } catch { return false; } };
+  return { urls: all.filter(good), bad: all.find(u => !good(u)) };
 }
-async function ltWatch() { // also picks up a run after the page was closed
+function ltPlan() { // what the settings add up to; an order takes about 20 seconds, starting a run about a minute
+  const pages = ltPages().urls.length, f = L.form, total = Number(f.total), batch = Math.min(Number(f.batch), total), gap = Number(f.gap), every = Number(f.every);
+  if (!pages || !(total >= 1) || !(batch >= 1)) return null;
+  const runs = Math.ceil(total / batch), perRun = Math.ceil(1 + Math.max((batch - 1) * gap + pages / 3, batch * pages / 3));
+  return { pages, orders: pages * total, runs, perRun, minutes: runs * perRun, hours: (runs - 1) * every };
+}
+function ltPlanText() {
+  const p = ltPlan(); if (!p) return 'Paste your product links to see how long it takes and what it uses.';
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  const span = p.hours >= 48 ? `about ${Math.round(p.hours / 24)} days` : `about ${n(p.hours, 'hour')}`;
+  return `${n(p.orders, 'order')} on ${n(p.pages, 'page')} in ${n(p.runs, 'batch').replace('batchs', 'batches')}${p.runs > 1 ? `, over ${span}` : ''}. Uses about ${p.minutes} of GitHub's 2,000 free minutes a month (${p.perRun} per batch).`;
+}
+function ltFormOk(needAll) {
+  const { urls, bad } = ltPages(), f = L.form, total = Number(f.total), batch = Number(f.batch);
+  const say = m => { toast(m, 'error'); return null; };
+  if (bad) return say(`Not a product page link: ${bad.slice(0, 80)}`);
+  if (!urls.length) return say('Paste a product page link, like https://yourstore.com/products/…');
+  if (!ltPhones(ltText('loadtest/phones.txt')).length) return say('Save your phone numbers first');
+  if (needAll) {
+    if (!Number.isInteger(total) || total < 1) return say('Orders per page must be a whole number, 1 or more');
+    if (!Number.isInteger(batch) || batch < 1 || batch > 100) return say('Orders per batch must be a whole number from 1 to 100');
+    if (urls.length * total > 5000) return say('A test can have at most 5,000 orders in all');
+  }
+  return urls;
+}
+async function ltStart() {
+  const urls = ltFormOk(true); if (!urls || L.busy) return;
+  const p = ltPlan(), hosts = [...new Set(urls.map(u => new URL(u).hostname.replace(/^www\./, '')))].join(', '), many = p.orders > 1 ? 's' : '';
+  const k = await choose(`Place ${p.orders} real COD order${many} on ${hosts}?`, `${ltPlanText()} The first batch goes out now${p.runs > 1 ? `, then one about every ${L.form.every} hours, day and night` : ''}. They will look like ordinary orders in Shopify, so cancel them afterwards and don't ship them.`,
+    [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: `Place ${p.orders} order${many}`, primary: true }]);
+  if (k !== 'yes') return;
+  const id = ltNewId(), def = { id, pages: urls, total: Number(L.form.total), batch: Number(L.form.batch), gap: Number(L.form.gap) };
+  ltDo('start', async () => {
+    const every = Number(L.form.every);
+    if (every !== L.every) { await ltPut(LT_WF_PATH, ltWithHours(ltText(LT_WF_PATH), every), `Load test: send a batch every ${every} hours`); L.every = every; }
+    await ltPut(`loadtest/tests/${id}.json`, JSON.stringify(def, null, 1) + '\n', `Load test ${id}: start`);
+    try { await ltDispatch({ request_id: id, mode: 'send' }); }
+    catch (e) { await ltDelete(`loadtest/tests/${id}.json`, `Load test ${id}: couldn't start`); throw e; }
+    L.shown = null; L.tests.unshift({ id, def, res: null }); L.sending = true; L.loaded = Date.now();
+    toast('Started. The first batch goes out in about a minute');
+  });
+}
+async function ltStop(id) {
+  const k = await choose('Stop this test?', 'No more orders are placed for it. Orders already placed stay in Shopify, and you can still open the list under Past tests.', [{ k: 'no', label: 'Keep going' }, { k: 'yes', label: 'Stop test', danger: true, primary: true }]);
+  if (k !== 'yes') return;
+  ltDo('stop', async () => { await ltDelete(`loadtest/tests/${id}.json`, `Load test ${id}: stopped`); await ltLoad(); if (L.past.includes(id)) await ltOpen(id); toast('Stopped'); });
+}
+async function ltOpen(id, open = false) { // open: the user asked to see the orders
+  const f = await ltGet(`loadtest/results/${id}.json`); if (!f) throw new Error('That result is gone');
+  L.shown = JSON.parse(f.text); L.shownOpen = open;
+}
+/* form check: one run, watched until it ends */
+async function ltCheckForms() {
+  if (L.job) return;
+  const urls = ltFormOk(false); if (!urls) return;
+  L.shown = null; L.err = ''; L.job = { id: ltNewId(), t0: Date.now(), msg: 'Starting…', run: null }; ltKeep(); ltPaint();
+  try { await ltDispatch({ request_id: L.job.id, mode: 'check', pages: urls.join('\n') }); ltWatch(); }
+  catch (e) { L.job = null; L.err = e.message; ltKeep(); ltPaint(); }
+}
+async function ltWatch() { // also picks up a check after the page was closed
   const job = L.job, me = ++L.loop;
   const mine = () => L.job === job && L.loop === me;
-  Object.assign(job, { phase: 'run', msg: job.msg || 'Looking for the run…' });
+  const end = err => { L.job = null; L.loop = 0; L.err = err || ''; ltKeep(); ltPaint(); };
   let misses = 0;
   while (mine()) {
     try {
-      let run = null;
-      if (job.run) { const r = await ghApi('/actions/runs/' + job.run); if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write')); run = await r.json(); }
-      else {
-        const r = await ghApi(`/actions/workflows/${LT_WF}/runs?event=workflow_dispatch&per_page=20`);
-        if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
-        run = (await r.json()).workflow_runs.find(x => x.display_title === 'loadtest ' + job.id) || null;
-        if (run) { job.run = run.id; ltKeep(); }
-        else if (Date.now() - job.t0 > 120000) throw Object.assign(new Error('GitHub never started this run. Check the Actions tab of your data repo.'), { final: true });
-      }
-      misses = 0;
+      const r = await ghApi(job.run ? '/actions/runs/' + job.run : `/actions/workflows/${LT_WF}/runs?event=workflow_dispatch&per_page=20`);
+      if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
+      const j = await r.json(), run = job.run ? j : j.workflow_runs.find(x => x.display_title === 'loadtest check ' + job.id);
+      if (run && !job.run) { job.run = run.id; ltKeep(); }
       if (!mine()) return;
+      if (!run && Date.now() - job.t0 > 120000) return end('GitHub never started this check. Look at the Actions tab of your data repo.');
       if (run && run.status === 'completed') {
         const res = await ltGet(`loadtest/results/${job.id}.json`);
-        L.shown = res ? JSON.parse(res.text) : { id: job.id, mode: job.mode, orders: [], stopped: `the run ended (${run.conclusion}) before it could save a result` };
-        L.shown.run = job.run; L.job = null; L.loop = 0; ltKeep(); await ltPast(); ltPaint(); return;
+        L.shown = res ? JSON.parse(res.text) : { id: job.id, mode: 'check', checks: [], orders: [], stopped: `the run ended (${run.conclusion}) before it could save a result` };
+        L.shown.run = job.run;
+        await ltLoad().catch(() => {});
+        return end();
       }
-      if (run) job.msg = run.status === 'in_progress' ? (job.mode === 'place' ? 'Placing orders…' : 'Filling in the form…') : 'Waiting for a GitHub server…';
-    } catch (e) {
-      if (!mine()) return;
-      if (e.final || ++misses >= 5) { L.err = e.message; L.loop = 0; if (e.final) L.job = null; else job.phase = 'lost'; ltKeep(); ltPaint(); return; }
-    }
+      misses = 0;
+      if (run) job.msg = run.status === 'in_progress' ? 'Filling in the forms…' : 'Waiting for a GitHub server…';
+    } catch (e) { if (!mine()) return; if (++misses >= 5) return end(e.message); }
     ltPaint();
-    await sleep(Date.now() - job.t0 < 90000 ? 3000 : 15000);
+    await sleep(Date.now() - job.t0 < 90000 ? 3000 : 10000);
   }
 }
+/* views */
 const ltTime = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-const LT_STATUS = { placed: 'Placed', rejected: 'Rejected', failed: 'Failed', unconfirmed: 'Unconfirmed', submitting: 'Unconfirmed' };
+const ltPage = u => { try { const x = new URL(u); return decodeURIComponent(x.pathname.split('/products/')[1] || x.pathname).replace(/\/$/, ''); } catch { return u; } };
+const LT_STATUS = { placed: 'Placed', rejected: 'Rejected', failed: 'Failed', unconfirmed: 'Unconfirmed', submitting: 'Unconfirmed', planned: 'Sending', filling: 'Sending' };
+const ltCount = (orders, s) => orders.filter(o => LT_STATUS[o.status] === s).length;
+function ltNextRun(last) { // GitHub's timer runs on UTC and is often some minutes late; a run skips a test sent to in the last hour
+  const d = new Date(Math.max(Date.now(), (last || 0) + 3600e3)); d.setUTCSeconds(0, 0);
+  if (d.getUTCMinutes() >= 17) d.setUTCHours(d.getUTCHours() + 1);
+  d.setUTCMinutes(17);
+  while (d.getUTCHours() % L.every) d.setUTCHours(d.getUTCHours() + 1);
+  return +d;
+}
+function ltPagesTable(pages, orders) {
+  return `<div class="wrap"><table class="data"><thead><tr><th>Page</th><th>Placed</th><th>Failed</th><th>Unconfirmed</th></tr></thead><tbody>${pages.map(p => {
+    const o = orders.filter(x => x.url === p.url);
+    return `<tr><td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(ltPage(p.url))}</a>${p.stopped ? `<div class="mute" style="font-size:12px;white-space:normal">Stopped: ${esc(p.stopped)}</div>` : ''}</td><td>${ltCount(o, 'Placed')} of ${p.total}</td><td>${ltCount(o, 'Failed') + ltCount(o, 'Rejected')}</td><td>${ltCount(o, 'Unconfirmed')}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function ltTestsHTML() {
+  return L.tests.map(({ id, def, res }) => {
+    const pages = (res && res.pages.length ? res.pages : def.pages.map(url => ({ url, total: def.total, stopped: '' }))), orders = res ? res.orders : [];
+    return `<section class="card"><div class="card-h"><h3>${ltCount(orders, 'Placed')} of ${def.pages.length * def.total} orders placed</h3><button class="btn sm danger" data-act="lt-stop" data-id="${id}" ${L.busy ? 'disabled' : ''}>Stop</button></div>
+      <p class="hint" style="margin:0 0 10px">${L.sending ? 'A batch is going out now. The numbers update when it ends.' : `Next batch around ${ltTime(ltNextRun(res && res.last_run))}.`} Started ${ltTime(+id.slice(0, 13))}. You can close this page.</p>
+      ${ltPagesTable(pages, orders)}
+      ${orders.some(o => o.at) ? `<button class="btn sm" style="margin-top:12px" data-act="lt-open" data-id="${id}">Show orders so far</button>` : ''}</section>`;
+  }).join('');
+}
+function ltOrdersTable(orders, withPage) { // newest first
+  return `<div class="wrap"><table class="data"><thead><tr><th>Time</th><th>Status</th><th>Order</th>${withPage ? '<th>Page</th>' : ''}<th>Name</th><th>Phone</th><th>City</th></tr></thead><tbody>
+    ${[...orders].sort((a, b) => b.at - a.at).slice(0, 200).map(o => `<tr><td>${ltTime(o.at)}</td><td title="${esc(o.detail)}">${LT_STATUS[o.status] || esc(o.status)}</td><td>${esc(o.shopify_order || '–')}</td>${withPage ? `<td>${esc(ltPage(o.url))}</td>` : ''}<td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.city)}</td></tr>`).join('')}</tbody></table></div>
+    ${orders.length > 200 ? '<p class="hint">Showing the latest 200. The CSV has them all.</p>' : ''}`;
+}
+function ltCsv(orders, name) {
+  const cols = ['time', 'status', 'shopify_order', 'url', 'name', 'phone', 'address', 'city', 'state', 'pincode', 'detail', 'test'];
+  const cell = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
+  const csv = [cols.join(','), ...orders.filter(o => o.at).map(o => cols.map(c => cell(c === 'time' ? new Date(o.at).toISOString() : o[c])).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+/* order summary: every order of every test, by page. Read from GitHub only when asked for */
+async function ltAudit() {
+  await ltDo('audit', async () => {
+    const ids = await ltList('results'), pages = new Map();
+    for (let i = 0; i < ids.length; i += 6) {
+      for (const f of await Promise.all(ids.slice(i, i + 6).map(id => ltGet(`loadtest/results/${id}.json`)))) {
+        const r = f && JSON.parse(f.text); if (!r || r.mode === 'check') continue;
+        for (const o of r.orders) if (o.at) {
+          const url = o.url || r.product_url;
+          if (!pages.has(url)) pages.set(url, { url, orders: [] });
+          pages.get(url).orders.push({ ...o, url, test: r.id });
+        }
+      }
+    }
+    L.audit = [...pages.values()].sort((a, b) => b.orders.length - a.orders.length);
+  });
+}
+function ltAuditHTML() {
+  const a = L.audit, all = a ? a.flatMap(p => p.orders) : [];
+  const nums = o => [`${ltCount(o, 'Placed')} placed`, ltCount(o, 'Failed') + ltCount(o, 'Rejected') ? `${ltCount(o, 'Failed') + ltCount(o, 'Rejected')} failed` : '', ltCount(o, 'Unconfirmed') ? `${ltCount(o, 'Unconfirmed')} unconfirmed` : ''].filter(Boolean).join(', ');
+  return `<section class="card"><div class="card-h"><h3>Order summary by page</h3>${a ? '<button class="btn sm ghost" data-act="lt-audit-hide">Hide</button>' : ''}</div>
+    ${!a ? '<p class="hint" style="margin:0">Every order from every test, grouped by product page.</p>' : !all.length ? '<p class="hint" style="margin:0">No orders have been sent yet.</p>'
+    : `<p style="margin:0 0 6px"><b>${nums(all)}</b> on ${a.length} page${a.length === 1 ? '' : 's'}</p>
+      ${a.map(p => `<details class="ltd"><summary>${esc(ltPage(p.url))}<span class="mute">${nums(p.orders)} · last ${ltTime(Math.max(...p.orders.map(o => o.at)))}</span></summary>
+        <a href="${esc(p.url)}" target="_blank" rel="noopener" style="word-break:break-all;font-size:12.5px">${esc(p.url)}</a>${ltOrdersTable(p.orders)}</details>`).join('')}`}
+    <div class="reels-bar"><button class="btn" data-act="lt-audit" ${L.busy ? 'disabled' : ''}>${L.busy === 'audit' ? 'Loading…' : a ? 'Refresh' : 'Show summary'}</button>${all.length ? '<button class="btn" data-act="lt-audit-csv">Download all as CSV</button>' : ''}</div></section>`;
+}
 function ltResultHTML(r) {
   const runLink = r.run ? `<a href="${reelsRepoWeb('/actions/runs/' + r.run)}" target="_blank" rel="noopener">Log and screenshots</a>` : '';
   const stop = r.stopped ? `<div class="rfail"><b>Stopped:</b> ${esc(r.stopped)}</div>` : '';
   if (r.mode === 'check') {
-    const c = r.check;
-    return `<div class="card"><div class="card-h"><h3>Form check</h3>${runLink}</div>${stop}
-      ${c ? `${c.warnings.length ? `<div class="rfail">${c.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : '<p class="rok" style="margin:0">✓ The form filled in cleanly. Nothing was ordered.</p>'}
-      <div class="wrap" style="margin-top:12px"><table class="data"><thead><tr><th>Form field</th><th>Filled with</th></tr></thead><tbody>${c.fields.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v ? esc(v) : '<span class="mute">left empty</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+    const list = r.checks || (r.check ? [{ url: r.product_url, ...r.check }] : []); // older results hold one page
+    return `<div class="card"><div class="card-h"><h3>Form check</h3>${runLink}</div>${stop}${list.map(c => `<div style="margin-top:12px"><b>${esc(ltPage(c.url))}</b>
+      ${c.warnings.length ? `<div class="rfail">${c.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : '<div class="rok">✓ Filled in cleanly. Nothing was ordered.</div>'}
+      ${c.fields.length ? `<details><summary class="mute" style="cursor:pointer;margin-top:6px">What was filled in</summary><div class="wrap"><table class="data"><thead><tr><th>Form field</th><th>Filled with</th></tr></thead><tbody>${c.fields.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v ? esc(v) : '<span class="mute">left empty</span>'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}</div>`).join('')}</div>`;
   }
-  const n = s => r.orders.filter(o => LT_STATUS[o.status] === s).length, bad = n('Rejected') + n('Failed'), un = n('Unconfirmed');
-  return `<div class="card"><div class="card-h"><h3>${n('Placed')} of ${r.asked || r.orders.length} orders placed${bad ? `, ${bad} failed` : ''}${un ? `, ${un} unconfirmed` : ''}</h3>${runLink}</div>${stop}
-    ${r.orders.length ? `<p class="hint" style="margin:10px 0">Cancel these in Shopify and don't ship them. They look like ordinary orders, so match the order number, phone and time.${un ? ' An unconfirmed order may exist in Shopify, so look for one at that time.' : ''}</p>
-    <div class="wrap"><table class="data"><thead><tr><th>Time</th><th>Status</th><th>Order</th><th>Name</th><th>Phone</th><th>City</th></tr></thead><tbody>
-      ${r.orders.map(o => `<tr><td>${ltTime(o.at)}</td><td title="${esc(o.detail)}">${LT_STATUS[o.status] || esc(o.status)}</td><td>${esc(o.shopify_order || '–')}</td><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.city)}</td></tr>`).join('')}</tbody></table></div>
+  const orders = r.orders.filter(o => o.at), bad = ltCount(orders, 'Failed') + ltCount(orders, 'Rejected'), un = ltCount(orders, 'Unconfirmed');
+  return `<div class="card"><div class="card-h"><h3>${ltCount(orders, 'Placed')} of ${r.asked || orders.length} orders placed${bad ? `, ${bad} failed` : ''}${un ? `, ${un} unconfirmed` : ''}</h3>${runLink}</div>${stop}
+    ${r.pages && r.pages.length ? ltPagesTable(r.pages, orders) : ''}
+    ${orders.length ? `<p class="hint" style="margin:10px 0">Cancel these in Shopify and don't ship them. They look like ordinary orders, so match the order number, phone and time.${un ? ' An unconfirmed order may exist in Shopify, so look for one at that time.' : ''}</p>
+    <details class="ltd" ${L.shownOpen ? 'open' : ''}><summary>Show ${orders.length} order${orders.length === 1 ? '' : 's'}</summary>${ltOrdersTable(orders.map(o => ({ ...o, url: o.url || r.product_url })), true)}</details>
     <button class="btn sm" style="margin-top:12px" data-act="lt-csv">Download CSV</button>` : ''}</div>`;
 }
 function ltJobHTML() {
   const j = L.job, err = L.err ? `<div class="banner err" style="display:block">${esc(L.err)} <button class="btn sm ghost" data-act="lt-recheck">Check again</button></div>` : '';
-  if (j) return err + `<div class="card"><div class="rprog"><span class="spin"></span><b>${esc(j.msg || 'Running…')}</b><span class="mute">started ${ltTime(j.t0)}</span></div>
-    <p class="hint" style="margin:8px 0 0">You can close this page; the run carries on at GitHub.</p>
-    ${j.run ? `<div class="reels-bar"><button class="btn danger" data-act="lt-stop">Stop</button><a href="${reelsRepoWeb('/actions/runs/' + j.run)}" target="_blank" rel="noopener">Watch on GitHub</a></div>` : ''}</div>`;
-  return err + (L.shown ? ltResultHTML(L.shown) : '');
+  return err + (j ? `<div class="card"><div class="rprog"><span class="spin"></span><b>${esc(j.msg || 'Looking for the check…')}</b><span class="mute">usually 1–2 minutes</span></div>
+    ${j.run ? `<a href="${reelsRepoWeb('/actions/runs/' + j.run)}" target="_blank" rel="noopener">Watch on GitHub</a>` : ''}</div>` : '') + (L.shown ? ltResultHTML(L.shown) : '');
 }
 function ltFormHTML() {
-  const off = L.job || L.busy ? 'disabled' : '';
-  return `<section class="card"><h3>Load test</h3>
-    ${fld('Product page link', `<input class="in" type="url" data-lt="url" value="${esc(L.form.url)}" placeholder="https://yourstore.com/products/…">`)}
-    <div class="two" style="margin-top:10px">${fld('Number of orders (1–200)', `<input class="in" type="number" min="1" max="200" inputmode="numeric" data-lt="orders" value="${esc(L.form.orders)}">`)}
-      ${fld('Spread over hours (0–5)', `<input class="in" type="number" min="0" max="5" step="any" inputmode="decimal" data-lt="hours" value="${esc(L.form.hours)}">`)}</div>
-    <div class="reels-bar"><button class="btn" data-act="lt-check" ${off}>Check form (no order)</button><button class="btn primary" data-act="lt-place" ${off}>Place orders</button></div>
-    <p class="hint" style="margin:10px 0 0">Run the check first. GitHub bills a run for as long as it lasts: orders spread over 5 hours use about 300 of the 2,000 free minutes a month. One run at a time.</p></section>`;
+  const f = L.form, off = L.busy ? 'disabled' : '', opt = (k, list) => `<select class="in" data-lt="${k}">${list.map(([v, t]) => `<option value="${v}" ${String(f[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  return `<section class="card"><h3>New load test</h3>
+    ${fld('Product page links, one per line', `<textarea class="in reels-in" style="min-height:90px" data-lt="urls" spellcheck="false" placeholder="https://yourstore.com/products/…&#10;https://yourstore.com/products/…">${esc(f.urls)}</textarea>`)}
+    <div class="two" style="margin-top:10px">${fld('Orders per page, in all', `<input class="in" type="number" min="1" inputmode="numeric" data-lt="total" value="${esc(f.total)}">`)}
+      ${fld('Orders per page, each batch', `<input class="in" type="number" min="1" max="100" inputmode="numeric" data-lt="batch" value="${esc(f.batch)}">`)}</div>
+    <div class="two" style="margin-top:10px">${fld('Send a batch every', opt('every', [['2', '2 hours'], ['3', '3 hours'], ['4', '4 hours']]))}
+      ${fld('Gap between orders on a page', opt('gap', [['0.5', 'About 30 seconds'], ['1', 'About 1 minute'], ['2', 'About 2 minutes']]))}</div>
+    <p id="ltPlan" style="margin:12px 0 0;font-size:13px">${esc(ltPlanText())}</p>
+    <div class="reels-bar"><button class="btn" data-act="lt-check" ${off || (L.job ? 'disabled' : '')}>Check forms (no order)</button><button class="btn primary" data-act="lt-place" ${off}>${L.busy === 'start' ? 'Starting…' : 'Start test'}</button></div>
+    <p class="hint" style="margin:10px 0 0">Check the forms first. Pages take turns, so more pages add little time. The batch hours apply to all running tests.</p></section>`;
 }
 function ltListsHTML() {
   const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn' };
@@ -2749,54 +2898,51 @@ function ltSetupHTML() {
   if (L.state === null) return '<div class="loading">Checking your repo…</div>';
   if (L.state === 'ok' || L.state === 'error') return '';
   const c = gh.cfg(), up = L.state === 'outdated';
-  return `<section class="card"><h3>${up ? 'Update available' : 'Setup (one time)'}</h3>
+  return `<section class="card"><h3>${up ? 'Update needed' : 'Setup (one time)'}</h3>
     ${L.isPrivate ? '' : '<div class="banner err" style="display:block">Your data repo is public. Make it private first, or your phone numbers would be visible to everyone.</div>'}
-    <p class="hint" style="margin:0 0 10px">${up ? 'Your repo has an older version of the load test. Updating keeps your lists.' : `This adds the workflow and your three lists to ${esc(c.owner)}/${esc(c.repo)}. Your token needs the same permissions as Reels: <b>Contents</b>, <b>Actions</b> and <b>Workflows</b>, all Read and write.`}</p>
+    <p class="hint" style="margin:0 0 10px">${up ? 'Your repo has an older version of the load test. Updating keeps your lists and any running tests.' : `This adds the workflow and your three lists to ${esc(c.owner)}/${esc(c.repo)}. Your token needs the same permissions as Reels: <b>Contents</b>, <b>Actions</b> and <b>Workflows</b>, all Read and write.`}</p>
     <div class="reels-bar"><button class="btn primary" data-act="lt-install" ${L.busy || !L.isPrivate ? 'disabled' : ''}>${L.busy === 'install' ? 'Installing…' : up ? 'Update' : 'Install'}</button></div></section>`;
 }
 function ltPastHTML() {
-  return L.past.length ? `<section class="card"><h3>Past runs</h3><div class="reels-bar">${L.past.map(id => `<button class="chip" data-act="lt-open" data-id="${id}">${ltTime(+id.slice(0, 13))}</button>`).join('')}</div></section>` : '';
+  return L.past.length ? `<section class="card"><h3>Past tests and checks</h3><div class="reels-bar">${L.past.map(id => `<button class="chip" data-act="lt-open" data-id="${id}">${ltTime(+id.slice(0, 13))}</button>`).join('')}</div></section>` : '';
 }
 function viewLoadtest() {
   if (!gh.ready()) return banner() + `<div class="empty narrow"><b>Connect GitHub first</b>Load tests run as a GitHub Actions job in your data repo, so Store HQ needs to be connected.<br><a class="btn primary" href="#/settings">Open Settings</a></div>`;
   if (L.state === null) setTimeout(ltCheck, 0);
-  return banner() + `<div class="narrow" id="ltTop">${ltSetupHTML()}${L.state === 'ok' || L.state === 'outdated' ? ltFormHTML() : ''}</div>
-    <div class="narrow" id="ltJob">${ltJobHTML()}</div><div class="narrow" id="ltRest">${L.state === 'ok' || L.state === 'outdated' ? ltListsHTML() + ltPastHTML() : ''}</div>`;
+  const ok = L.state === 'ok'; // an older workflow doesn't understand these tests, so update first
+  return banner() + `<div class="narrow">${ltSetupHTML()}</div><div class="narrow" id="ltTests">${ltTestsHTML()}</div><div class="narrow">${ok ? ltFormHTML() : ''}</div>
+    <div class="narrow" id="ltJob">${ltJobHTML()}</div><div class="narrow">${ok ? ltListsHTML() : ''}<div id="ltAudit">${ltAuditHTML()}</div><div id="ltPast">${ltPastHTML()}</div></div>`;
 }
 let ltLast = '';
-function ltPaint() { // repaint only on a change, and never while the user is typing in a field
+function ltPaint() { // redraw everything only when the controls change; otherwise just the parts without fields
   if (route().r !== 'loadtest' || !$('#ltJob')) return;
-  $('#ltJob').innerHTML = ltJobHTML();
-  const key = [L.state, L.busy, !!L.job, L.past.join()].join('|');
+  const key = [L.state, L.busy, !!L.job].join('|');
   if (key !== ltLast) {
     ltLast = key;
     const f = document.activeElement && document.activeElement.dataset.lt;
     render();
     const el = f && $(`[data-lt="${f}"]`); if (el) el.focus();
-  } else labelTables($('#ltJob'));
+    return;
+  }
+  for (const [id, html] of [['#ltTests', ltTestsHTML()], ['#ltJob', ltJobHTML()], ['#ltAudit', ltAuditHTML()], ['#ltPast', ltPastHTML()]]) {
+    const el = $(id); if (el.dataset.html !== html) { el.innerHTML = html; labelTables(el); el.dataset.html = html; }
+  }
 }
 Object.assign(actions, {
   'lt-install'() { ltInstall(); },
   'lt-phones'() { ltSavePhones(); },
-  'lt-check'() { ltStart('check'); },
-  'lt-place'() { ltStart('place'); },
+  'lt-check'() { ltCheckForms(); },
+  'lt-place'() { ltStart(); },
+  'lt-stop'(el) { ltStop(el.dataset.id); },
   'lt-recheck'() { L.state = null; L.err = ''; L.loop = 0; render(); },
-  async 'lt-stop'() {
-    const run = L.job && L.job.run; if (!run) return;
-    try { const r = await ghApi(`/actions/runs/${run}/cancel`, { method: 'POST' }); if (!r.ok && r.status !== 409) throw new Error(await reelsErr(r, 'Actions: Read and write')); toast('Stopping… the orders placed so far will be listed here'); }
-    catch (e) { toast(e.message, 'error'); }
-  },
   async 'lt-open'(el) {
-    try { const f = await ltGet(`loadtest/results/${el.dataset.id}.json`); if (!f) throw new Error('That result is gone'); L.shown = JSON.parse(f.text); ltPaint(); $('#ltJob').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    try { await ltOpen(el.dataset.id, true); ltPaint(); $('#ltJob').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     catch (e) { toast(e.message, 'error'); }
   },
-  'lt-csv'() {
-    const r = L.shown; if (!r) return;
-    const cols = ['n', 'time', 'status', 'shopify_order', 'name', 'phone', 'address', 'city', 'state', 'pincode', 'detail'];
-    const cell = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
-    const csv = [cols.join(','), ...r.orders.map(o => cols.map(c => cell(c === 'time' ? new Date(o.at).toISOString() : o[c])).join(','))].join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `loadtest-${r.id}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  },
+  'lt-csv'() { const r = L.shown; if (r) ltCsv(r.orders.map(o => ({ ...o, test: r.id, url: o.url || r.product_url })), `loadtest-${r.id}.csv`); },
+  'lt-audit'() { ltAudit(); },
+  'lt-audit-hide'() { L.audit = null; ltPaint(); },
+  'lt-audit-csv'() { if (L.audit) ltCsv(L.audit.flatMap(p => p.orders), 'loadtest-all-orders.csv'); },
 });
 
 /* ---------------- events ---------------- */
@@ -2812,7 +2958,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'boardSearch') { S.boardQ = el.value; filterBoard(); return; }
-  if (el.dataset && el.dataset.lt) { const k = el.dataset.lt; if (k === 'phones') L[k] = el.value; else { L.form[k] = el.value; ltKeep(); } return; }
+  if (el.dataset && el.dataset.lt) { const k = el.dataset.lt; if (k === 'phones') L[k] = el.value; else { L.form[k] = el.value; ltKeep(); $('#ltPlan').textContent = ltPlanText(); } return; }
   if (el.id === 'reelsText') { R.text = el.value; reelsCount(); return; }
   if (el.dataset && el.dataset.mf) { M.form[el.dataset.mf] = el.value; if (el.dataset.mf === 'cat') { const o = $('#moneyForm .mf-chips'); if (o) $$('.chip', o).forEach(c => c.classList.toggle('on', c.dataset.cat === el.value)); } return; }
   if (el.id === 'moneyQ') { M.q = el.value; M.limit = 80; moneyLedgerPaint(); return; }

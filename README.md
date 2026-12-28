@@ -71,8 +71,13 @@ Each batch uses about 1 minute of Actions time (private repos get 2,000 free min
 Only download reels you have the right to use.
 
 ## Load test: place test orders on your own store
-The **Load test** tab places test COD orders through your product page's own form, to see how the store copes.
-It starts a GitHub Actions job in your **data repo**, which opens a normal (not headless) Chrome on a virtual screen.
+The **Load test** tab places test COD orders through your product pages' own forms, to see how the store copes.
+It can test several pages at once, and sends the orders in small batches so it uses few GitHub minutes.
+
+How it works: **Start test** saves the test in your **data repo** and sends the first batch. After that a GitHub Actions job
+wakes every 2, 3 or 4 hours, sends each page its next few orders 30 seconds to 2 minutes apart, saves the results and closes.
+Pages take turns, so while one waits for its gap another gets its order. When nothing is pending the job turns its own
+schedule off, so it uses no minutes between tests. The orders are placed in a normal (not headless) Chrome on a virtual screen.
 
 Setup: open the tab and click **Install**. The token needs the same permissions as Reels.
 Install copies the files in `loadtest/` to the data repo, which must be **private**. Your lists live there and updates never overwrite them:
@@ -85,9 +90,12 @@ Install copies the files in `loadtest/` to the data repo, which must be **privat
 
 State and city must be spelled as in the form's own lists. The flat and house details are made up; pincodes, cities and states are real.
 
-- **Check form** fills in the form without ordering. Run it first.
-- **Place orders** places 1 to 200 orders over 0 to 5 hours. It stops if the first order fails, or 3 in a row.
-- Results are saved in `loadtest/results/` in the data repo. The orders look like ordinary ones, so use that list to cancel them in Shopify, and don't ship them.
+- **Check forms** fills in each page's form without ordering. Run it first.
+- The tab shows about how many of the 2,000 free minutes a test will use before you start it.
+- A page is dropped from the test if its first order fails, or 3 in a row. The other pages carry on.
+- **Order summary by page** lists every order from every test, grouped by product page, with a CSV of them all. It loads only when you click **Show summary**.
+- **Stop** ends a test before its next order. GitHub's timer can be some minutes late, and batches also go out at night.
+- Pending tests are in `loadtest/tests/` and results in `loadtest/results/`. The orders look like ordinary ones, so use the results to cancel them in Shopify, and don't ship them.
 - Ad and analytics tags are blocked during the test, so test orders don't count as sales in your ad accounts.
 
 **Never put real phone numbers in this repo's `loadtest/phones.txt`** if the repo is public. It's only an empty starter.

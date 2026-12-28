@@ -1,9 +1,12 @@
-# Store HQ load test (v1). Installed by the Load test tab in Store HQ.
-# Places test orders on your own store's COD form with a visible Chrome on a virtual screen (xvfb),
-# then saves loadtest/results/<id>.json, which the tab shows.
+# Store HQ load test (v2). Installed by the Load test tab in Store HQ.
+# Places test orders through product pages' own COD forms, with a visible Chrome on a virtual screen (Xvfb).
+# While tests are pending it wakes every few hours, sends a small batch and closes. When none are left it
+# disables itself, so it uses no Actions minutes; Store HQ enables it again when you start a test.
 name: Store HQ load test
-run-name: loadtest ${{ inputs.request_id }}
+run-name: ${{ inputs.mode == 'check' && 'loadtest check' || 'loadtest' }} ${{ inputs.request_id || 'scheduled' }}
 on:
+  schedule:
+    - cron: '17 */3 * * *' # Store HQ sets the hours
   workflow_dispatch:
     inputs:
       request_id:
@@ -11,75 +14,60 @@ on:
         required: true
         type: string
       mode:
-        description: check fills in the form without ordering, place places real orders
+        description: check fills in the forms without ordering, send sends a batch of a pending test
         required: true
         default: check
         type: choice
-        options: [check, place]
-      product_url:
-        description: Product page link on your store
-        required: true
-        type: string
-      orders:
-        description: Number of orders (1 to 200)
+        options: [check, send]
+      pages:
+        description: Product page links to check
         required: false
-        default: '1'
-        type: string
-      hours:
-        description: Spread over this many hours (0 to 5)
-        required: false
-        default: '0'
         type: string
 permissions:
   contents: write
+  actions: write
 concurrency:
-  group: storehq-loadtest
+  group: storehq-loadtest-${{ inputs.mode == 'check' && inputs.request_id || 'send' }}
 jobs:
   loadtest:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
       LT_ID: ${{ inputs.request_id }}
-      LT_MODE: ${{ inputs.mode }}
-      LT_URL: ${{ inputs.product_url }}
-      LT_ORDERS: ${{ inputs.orders }}
-      LT_HOURS: ${{ inputs.hours }}
+      LT_MODE: ${{ inputs.mode || 'send' }}
+      LT_PAGES: ${{ inputs.pages }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check the request
-        env:
-          IS_PRIVATE: ${{ github.event.repository.private }}
         run: |
-          [[ "$LT_ID" =~ ^[0-9]{13}-[a-z0-9]{4,12}$ ]] || { echo "bad request_id"; exit 1; }
-          [[ "$IS_PRIVATE" == true ]] || { echo "This repo is public, so your phone numbers would be too. Use a private data repo."; exit 1; }
+          [[ -z "$LT_ID" || "$LT_ID" =~ ^[0-9]{13}-[a-z0-9]{4,12}$ ]] || { echo "bad request_id"; exit 1; }
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" == true ]] || { echo "This repo is public, so your phone numbers would be too. Use a private data repo."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/pp"
+          echo "LT_OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+          echo "LOADTEST_PUPPETEER_DIR=$RUNNER_TEMP/pp/" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           sparse-checkout: loadtest
+      - name: Look for pending orders
+        id: queue
+        run: node loadtest/run.js pending
       - name: Get Chrome ready
+        if: steps.queue.outputs.go == 'true'
         run: |
-          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/pp"
           npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/pp" puppeteer-core@23.11.1
           google-chrome --version
           command -v Xvfb >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb; }
       - name: Run the load test
+        if: steps.queue.outputs.go == 'true'
         run: |
-          export LT_OUT="$RUNNER_TEMP/out" LOADTEST_PUPPETEER_DIR="$RUNNER_TEMP/pp/"
           Xvfb :99 -screen 0 1280x1000x24 >/dev/null 2>&1 &
           export DISPLAY=:99; sleep 1
-          exec node loadtest/run.js # exec: so Stop reaches it directly
+          exec node loadtest/run.js run # exec: so Cancel reaches it directly
       - name: Save the results
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          f="$RUNNER_TEMP/out/results.json"; [ -f "$f" ] || exit 0
-          jq -n --arg m "Load test $LT_ID [skip ci]" --arg b "$GITHUB_REF_NAME" --rawfile c "$f" '{message:$m, branch:$b, content:($c|@base64)}' > "$RUNNER_TEMP/body.json"
-          for i in 1 2 3 4 5; do
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/loadtest/results/$LT_ID.json" --input "$RUNNER_TEMP/body.json" --silent && exit 0
-            sleep $((i * 2))
-          done
-          exit 1
+        if: always() && steps.queue.outcome == 'success'
+        run: node loadtest/run.js finish
       - name: Keep screenshots
-        if: always()
+        if: always() && steps.queue.outputs.go == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
