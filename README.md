@@ -70,6 +70,28 @@ One-time setup (the Reels tab walks you through it):
 Each batch uses about 1 minute of Actions time (private repos get 2,000 free minutes a month).
 Only download reels you have the right to use.
 
+## Load test: place test orders on your own store
+The **Load test** tab places test COD orders through your product page's own form, to see how the store copes.
+It starts a GitHub Actions job in your **data repo**, which opens a normal (not headless) Chrome on a virtual screen.
+
+Setup: open the tab and click **Install**. The token needs the same permissions as Reels.
+Install copies the files in `loadtest/` to the data repo, which must be **private**. Your lists live there and updates never overwrite them:
+
+| File | What it holds | How it's used |
+|---|---|---|
+| `loadtest/phones.txt` | your phone numbers, separated by commas (up to 30) | in turn |
+| `loadtest/names.txt` | 600 names, one per line | picked at random |
+| `loadtest/addresses.csv` | 500 rows of `address,pincode,city,state` | in turn, from a random row |
+
+State and city must be spelled as in the form's own lists. The flat and house details are made up; pincodes, cities and states are real.
+
+- **Check form** fills in the form without ordering. Run it first.
+- **Place orders** places 1 to 200 orders over 0 to 5 hours. It stops if the first order fails, or 3 in a row.
+- Results are saved in `loadtest/results/` in the data repo. The orders look like ordinary ones, so use that list to cancel them in Shopify, and don't ship them.
+- Ad and analytics tags are blocked during the test, so test orders don't count as sales in your ad accounts.
+
+**Never put real phone numbers in this repo's `loadtest/phones.txt`** if the repo is public. It's only an empty starter.
+
 ## Calculator logic
 
 | Line | Formula |

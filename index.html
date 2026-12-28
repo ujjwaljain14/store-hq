@@ -541,7 +541,7 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
     background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
   .brand,.side-sec,.stagelist,.side-foot{display:none}
   .nav{flex-direction:row;flex:1;gap:0}
-  .nav a{flex:1;flex-direction:column;gap:2px;padding:6px 2px 4px;font-size:10.5px;font-weight:600;color:var(--mute);border-radius:10px}
+  .nav a{flex:1 1 auto;white-space:nowrap;flex-direction:column;gap:2px;padding:6px 1px 4px;font-size:10px;font-weight:600;color:var(--mute);border-radius:10px}
   .nav a svg{width:23px;height:23px}
   .nav a.on{background:transparent;color:var(--acc)}
   .nav a:hover{background:transparent}
@@ -647,6 +647,7 @@ select.in.sel{width:auto;padding:6px 30px 6px 10px}
       <a href="#/calc" data-nav="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01M9 18h6"/></svg><span>Calculator</span></a>
       <a href="#/money" data-nav="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></svg><span>Accounts</span></a>
       <a href="#/reels" data-nav="reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="m10 12 5 3-5 3z"/></svg><span>Reels</span></a>
+      <a href="#/loadtest" data-nav="loadtest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14 16 9"/><path d="M4.5 18.5a9.5 9.5 0 1 1 15 0z"/></svg><span>Load test</span></a>
       <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
     </nav>
     <div class="side-sec">Stages</div>
@@ -1787,6 +1788,7 @@ function render() {
     case 'calc': html = viewCalc(); title = 'Calculator'; break;
     case 'money': html = viewMoney(); title = 'Accounts'; break;
     case 'reels': html = viewReels(); title = 'Reels'; break;
+    case 'loadtest': html = viewLoadtest(); title = 'Load test'; break;
     case 'settings': html = viewSettings(); title = 'Settings'; break;
     default: html = viewDashboard(); title = 'Dashboard';
   }
@@ -2567,6 +2569,237 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkForUpdate, 10 * 60000);
 checkForUpdate();
 
+/* ---------------- load test ----------------
+   Places test orders on the user's own store through its COD form. Runs as a GitHub Actions
+   workflow in the data repo. Its sources are in this repo's loadtest/ folder; "Install" copies them
+   to the data repo, where the user's phones.txt, names.txt and addresses.csv also live (never here:
+   this repo can be public). Each run saves loadtest/results/<id>.json. */
+const LT_WF = 'storehq-loadtest.yml';
+const LT_CODE = [['.github/workflows/' + LT_WF, 'workflow.yml'], ['loadtest/run.js', 'run.js'], ['loadtest/cod_form.js', 'cod_form.js']]; // kept up to date
+const LT_LISTS = [['loadtest/phones.txt', 'phones.txt'], ['loadtest/names.txt', 'names.txt'], ['loadtest/addresses.csv', 'addresses.csv']]; // created once, then the user's
+const LS_LT = 'storehq.loadtest.v1';
+const L = { state: null, err: '', files: {}, isPrivate: true, busy: '', phones: '', form: { url: '', orders: '1', hours: '0' }, job: null, past: [], shown: null, loop: 0 };
+try { const s = JSON.parse(localStorage.getItem(LS_LT)) || {}; Object.assign(L.form, s.form); L.job = s.job || null; } catch {}
+function ltKeep() { try { localStorage.setItem(LS_LT, JSON.stringify({ form: L.form, job: L.job && { id: L.job.id, mode: L.job.mode, t0: L.job.t0, run: L.job.run } })); } catch {} }
+const ltBranch = () => gh.cfg().branch || 'main';
+async function ltGet(path) { // { sha, text }, or null when the file isn't there
+  const r = await ghApi(`/contents/${path}?ref=${encodeURIComponent(ltBranch())}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(await reelsErr(r, 'Contents: Read and write'));
+  const j = await r.json();
+  return { sha: j.sha, text: b64decode(j.content || '') };
+}
+async function ltPut(path, text, message) {
+  const old = L.files[path];
+  const r = await ghApi(`/contents/${path}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, content: b64encode(text), branch: ltBranch(), ...(old ? { sha: old.sha } : {}) }) });
+  if (r.status === 409 || r.status === 422) throw new Error(path + ' changed on GitHub in the meantime. Reload this page and try again.');
+  if (!r.ok) throw new Error(await reelsErr(r, path.startsWith('.github/') ? 'Workflows: Read and write' : 'Contents: Read and write'));
+  L.files[path] = { sha: (await r.json()).content.sha, text };
+}
+async function ltSource(name) {
+  const r = await fetch('loadtest/' + name, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`Couldn't load loadtest/${name} from this site (${r.status}).`);
+  return r.text();
+}
+const ltLines = t => String(t || '').split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+const ltPhones = t => ltLines(t).join(',').split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+const ltText = p => (L.files[p] || {}).text || '';
+async function ltCheck() {
+  if (L.busy) return;
+  L.busy = 'check'; L.err = '';
+  try {
+    const rr = await ghApi('');
+    if (!rr.ok) throw new Error(await reelsErr(rr, 'Contents: Read and write'));
+    L.isPrivate = (await rr.json()).private;
+    const paths = [...LT_CODE, ...LT_LISTS].map(f => f[0]);
+    const [got, src] = await Promise.all([Promise.all(paths.map(ltGet)), Promise.all(LT_CODE.map(f => ltSource(f[1])))]);
+    L.files = Object.fromEntries(paths.map((p, i) => [p, got[i]]));
+    L.phones = ltPhones(ltText('loadtest/phones.txt')).join(', ');
+    L.state = paths.some(p => !L.files[p]) ? 'missing' : LT_CODE.some(([p], i) => L.files[p].text !== src[i]) ? 'outdated' : 'ok';
+    await ltPast();
+  } catch (e) { L.state = 'error'; L.err = e.message; }
+  L.busy = ''; ltPaint();
+  if (L.job && !L.loop) ltWatch();
+}
+async function ltPast() {
+  const r = await ghApi(`/contents/loadtest/results?ref=${encodeURIComponent(ltBranch())}`);
+  L.past = r.ok ? (await r.json()).filter(f => /^\d{13}-\w+\.json$/.test(f.name)).map(f => f.name.slice(0, -5)).sort().reverse().slice(0, 10) : [];
+}
+async function ltDo(name, fn) { // one GitHub change at a time, with its error shown on the page
+  if (L.busy) return;
+  L.busy = name; L.err = ''; ltPaint();
+  try { await fn(); } catch (e) { L.err = e.message; }
+  L.busy = ''; ltPaint();
+}
+function ltInstall() {
+  ltDo('install', async () => {
+    if (!L.isPrivate) throw new Error('Your data repo is public, so your phone numbers would be too. Make it private first.');
+    for (const [p, f] of LT_CODE) { const t = await ltSource(f); if (ltText(p) !== t) await ltPut(p, t, 'Install Store HQ load test: ' + f); }
+    for (const [p, f] of LT_LISTS) if (!L.files[p]) await ltPut(p, await ltSource(f), 'Add load test ' + f);
+    L.state = 'ok'; toast('Load test installed');
+  });
+}
+function ltSavePhones() {
+  const list = ltPhones(L.phones), bad = list.find(p => !/^(\+?91|0)?[6-9]\d{9}$/.test(p.replace(/[\s()-]/g, '')));
+  if (!list.length) { toast('Add at least one phone number', 'error'); return; }
+  if (bad) { toast(`“${bad}” is not a 10-digit Indian mobile number`, 'error'); return; }
+  if (list.length > 30) { toast('Use at most 30 numbers', 'error'); return; }
+  ltDo('phones', async () => {
+    if (!L.isPrivate) throw new Error('Your data repo is public, so your phone numbers would be too. Make it private first.');
+    await ltPut('loadtest/phones.txt', list.join(', ') + '\n', 'Update load test phone numbers');
+    L.phones = list.join(', '); toast('Phone numbers saved');
+  });
+}
+async function ltStart(mode) {
+  if (L.job && L.job.phase !== 'done') return;
+  const url = L.form.url.trim(), n = Number(L.form.orders), h = Number(L.form.hours || 0), saved = ltPhones(ltText('loadtest/phones.txt'));
+  let host = ''; try { const u = new URL(url); host = u.protocol === 'https:' && /\/products\/[^/]+/.test(u.pathname) ? u.hostname.toLowerCase().replace(/^www\./, '') : ''; } catch {}
+  if (!host) { toast('Paste a product page link, like https://yourstore.com/products/…', 'error'); return; }
+  if (!saved.length) { toast('Save your phone numbers first', 'error'); return; }
+  if (mode === 'place') {
+    if (!Number.isInteger(n) || n < 1 || n > 200) { toast('Orders must be a whole number from 1 to 200', 'error'); return; }
+    if (!(h >= 0 && h <= 5)) { toast('Hours must be from 0 to 5', 'error'); return; }
+    const k = await choose(`Place ${n} real COD order${n > 1 ? 's' : ''} on ${host}?`, `They go to ${url}${h ? `, spread over ${h} hour${h === 1 ? '' : 's'}` : ', one after another'}, using your ${saved.length} phone number${saved.length > 1 ? 's' : ''}. They will look like ordinary orders in Shopify, so cancel them afterwards and don't ship them.`,
+      [{ k: 'no', label: 'Cancel' }, { k: 'yes', label: `Place ${n} order${n > 1 ? 's' : ''}`, primary: true }]);
+    if (k !== 'yes') return;
+  }
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); // the workflow checks this format
+  L.shown = null; L.job = { id, mode, t0: Date.now(), phase: 'run', msg: 'Starting…', run: null }; ltKeep(); ltPaint();
+  try {
+    const r = await ghApi(`/actions/workflows/${LT_WF}/dispatches`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: ltBranch(), inputs: { request_id: id, mode, product_url: url, orders: String(mode === 'place' ? n : 1), hours: String(mode === 'place' ? h : 0) } }) });
+    if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
+    ltWatch();
+  } catch (e) { L.job = null; L.err = e.message; ltKeep(); ltPaint(); }
+}
+async function ltWatch() { // also picks up a run after the page was closed
+  const job = L.job, me = ++L.loop;
+  const mine = () => L.job === job && L.loop === me;
+  Object.assign(job, { phase: 'run', msg: job.msg || 'Looking for the run…' });
+  let misses = 0;
+  while (mine()) {
+    try {
+      let run = null;
+      if (job.run) { const r = await ghApi('/actions/runs/' + job.run); if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write')); run = await r.json(); }
+      else {
+        const r = await ghApi(`/actions/workflows/${LT_WF}/runs?event=workflow_dispatch&per_page=20`);
+        if (!r.ok) throw new Error(await reelsErr(r, 'Actions: Read and write'));
+        run = (await r.json()).workflow_runs.find(x => x.display_title === 'loadtest ' + job.id) || null;
+        if (run) { job.run = run.id; ltKeep(); }
+        else if (Date.now() - job.t0 > 120000) throw Object.assign(new Error('GitHub never started this run. Check the Actions tab of your data repo.'), { final: true });
+      }
+      misses = 0;
+      if (!mine()) return;
+      if (run && run.status === 'completed') {
+        const res = await ltGet(`loadtest/results/${job.id}.json`);
+        L.shown = res ? JSON.parse(res.text) : { id: job.id, mode: job.mode, orders: [], stopped: `the run ended (${run.conclusion}) before it could save a result` };
+        L.shown.run = job.run; L.job = null; L.loop = 0; ltKeep(); await ltPast(); ltPaint(); return;
+      }
+      if (run) job.msg = run.status === 'in_progress' ? (job.mode === 'place' ? 'Placing orders…' : 'Filling in the form…') : 'Waiting for a GitHub server…';
+    } catch (e) {
+      if (!mine()) return;
+      if (e.final || ++misses >= 5) { L.err = e.message; L.loop = 0; if (e.final) L.job = null; else job.phase = 'lost'; ltKeep(); ltPaint(); return; }
+    }
+    ltPaint();
+    await sleep(Date.now() - job.t0 < 90000 ? 3000 : 15000);
+  }
+}
+const ltTime = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const LT_STATUS = { placed: 'Placed', rejected: 'Rejected', failed: 'Failed', unconfirmed: 'Unconfirmed', submitting: 'Unconfirmed' };
+function ltResultHTML(r) {
+  const runLink = r.run ? `<a href="${reelsRepoWeb('/actions/runs/' + r.run)}" target="_blank" rel="noopener">Log and screenshots</a>` : '';
+  const stop = r.stopped ? `<div class="rfail"><b>Stopped:</b> ${esc(r.stopped)}</div>` : '';
+  if (r.mode === 'check') {
+    const c = r.check;
+    return `<div class="card"><div class="card-h"><h3>Form check</h3>${runLink}</div>${stop}
+      ${c ? `${c.warnings.length ? `<div class="rfail">${c.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : '<p class="rok" style="margin:0">✓ The form filled in cleanly. Nothing was ordered.</p>'}
+      <div class="wrap" style="margin-top:12px"><table class="data"><thead><tr><th>Form field</th><th>Filled with</th></tr></thead><tbody>${c.fields.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v ? esc(v) : '<span class="mute">left empty</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+  }
+  const n = s => r.orders.filter(o => LT_STATUS[o.status] === s).length, bad = n('Rejected') + n('Failed'), un = n('Unconfirmed');
+  return `<div class="card"><div class="card-h"><h3>${n('Placed')} of ${r.asked || r.orders.length} orders placed${bad ? `, ${bad} failed` : ''}${un ? `, ${un} unconfirmed` : ''}</h3>${runLink}</div>${stop}
+    ${r.orders.length ? `<p class="hint" style="margin:10px 0">Cancel these in Shopify and don't ship them. They look like ordinary orders, so match the order number, phone and time.${un ? ' An unconfirmed order may exist in Shopify, so look for one at that time.' : ''}</p>
+    <div class="wrap"><table class="data"><thead><tr><th>Time</th><th>Status</th><th>Order</th><th>Name</th><th>Phone</th><th>City</th></tr></thead><tbody>
+      ${r.orders.map(o => `<tr><td>${ltTime(o.at)}</td><td title="${esc(o.detail)}">${LT_STATUS[o.status] || esc(o.status)}</td><td>${esc(o.shopify_order || '–')}</td><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.city)}</td></tr>`).join('')}</tbody></table></div>
+    <button class="btn sm" style="margin-top:12px" data-act="lt-csv">Download CSV</button>` : ''}</div>`;
+}
+function ltJobHTML() {
+  const j = L.job, err = L.err ? `<div class="banner err" style="display:block">${esc(L.err)} <button class="btn sm ghost" data-act="lt-recheck">Check again</button></div>` : '';
+  if (j) return err + `<div class="card"><div class="rprog"><span class="spin"></span><b>${esc(j.msg || 'Running…')}</b><span class="mute">started ${ltTime(j.t0)}</span></div>
+    <p class="hint" style="margin:8px 0 0">You can close this page; the run carries on at GitHub.</p>
+    ${j.run ? `<div class="reels-bar"><button class="btn danger" data-act="lt-stop">Stop</button><a href="${reelsRepoWeb('/actions/runs/' + j.run)}" target="_blank" rel="noopener">Watch on GitHub</a></div>` : ''}</div>`;
+  return err + (L.shown ? ltResultHTML(L.shown) : '');
+}
+function ltFormHTML() {
+  const off = L.job || L.busy ? 'disabled' : '';
+  return `<section class="card"><h3>Load test</h3>
+    ${fld('Product page link', `<input class="in" type="url" data-lt="url" value="${esc(L.form.url)}" placeholder="https://yourstore.com/products/…">`)}
+    <div class="two" style="margin-top:10px">${fld('Number of orders (1–200)', `<input class="in" type="number" min="1" max="200" inputmode="numeric" data-lt="orders" value="${esc(L.form.orders)}">`)}
+      ${fld('Spread over hours (0–5)', `<input class="in" type="number" min="0" max="5" step="any" inputmode="decimal" data-lt="hours" value="${esc(L.form.hours)}">`)}</div>
+    <div class="reels-bar"><button class="btn" data-act="lt-check" ${off}>Check form (no order)</button><button class="btn primary" data-act="lt-place" ${off}>Place orders</button></div>
+    <p class="hint" style="margin:10px 0 0">Run the check first. GitHub bills a run for as long as it lasts: orders spread over 5 hours use about 300 of the 2,000 free minutes a month. One run at a time.</p></section>`;
+}
+function ltListsHTML() {
+  const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn' };
+  return `<section class="card"><h3>Your lists</h3>
+    ${fld('Phone numbers, separated by commas (used in turn, up to 30)', `<textarea class="in reels-in" style="min-height:70px" data-lt="phones" inputmode="tel" spellcheck="false" placeholder="98XXXXXXXX, 91XXXXXXXX">${esc(L.phones)}</textarea>`)}
+    <p class="hint" style="margin:6px 0 0">Only your own, or from people who agreed to get the calls and messages. Saved in your private data repo.</p>
+    <div class="reels-bar"><button class="btn" data-act="lt-phones" ${L.busy ? 'disabled' : ''}>${L.busy === 'phones' ? 'Saving…' : 'Save numbers'}</button></div>
+    ${Object.entries(count).map(([p, c]) => `<div class="reels-bar"><span>${c}</span><a href="${reelsRepoWeb(`/edit/${encodeURIComponent(ltBranch())}/${p}`)}" target="_blank" rel="noopener">Edit on GitHub</a></div>`).join('')}</section>`;
+}
+function ltSetupHTML() {
+  if (L.state === null) return '<div class="loading">Checking your repo…</div>';
+  if (L.state === 'ok' || L.state === 'error') return '';
+  const c = gh.cfg(), up = L.state === 'outdated';
+  return `<section class="card"><h3>${up ? 'Update available' : 'Setup (one time)'}</h3>
+    ${L.isPrivate ? '' : '<div class="banner err" style="display:block">Your data repo is public. Make it private first, or your phone numbers would be visible to everyone.</div>'}
+    <p class="hint" style="margin:0 0 10px">${up ? 'Your repo has an older version of the load test. Updating keeps your lists.' : `This adds the workflow and your three lists to ${esc(c.owner)}/${esc(c.repo)}. Your token needs the same permissions as Reels: <b>Contents</b>, <b>Actions</b> and <b>Workflows</b>, all Read and write.`}</p>
+    <div class="reels-bar"><button class="btn primary" data-act="lt-install" ${L.busy || !L.isPrivate ? 'disabled' : ''}>${L.busy === 'install' ? 'Installing…' : up ? 'Update' : 'Install'}</button></div></section>`;
+}
+function ltPastHTML() {
+  return L.past.length ? `<section class="card"><h3>Past runs</h3><div class="reels-bar">${L.past.map(id => `<button class="chip" data-act="lt-open" data-id="${id}">${ltTime(+id.slice(0, 13))}</button>`).join('')}</div></section>` : '';
+}
+function viewLoadtest() {
+  if (!gh.ready()) return banner() + `<div class="empty narrow"><b>Connect GitHub first</b>Load tests run as a GitHub Actions job in your data repo, so Store HQ needs to be connected.<br><a class="btn primary" href="#/settings">Open Settings</a></div>`;
+  if (L.state === null) setTimeout(ltCheck, 0);
+  return banner() + `<div class="narrow" id="ltTop">${ltSetupHTML()}${L.state === 'ok' || L.state === 'outdated' ? ltFormHTML() : ''}</div>
+    <div class="narrow" id="ltJob">${ltJobHTML()}</div><div class="narrow" id="ltRest">${L.state === 'ok' || L.state === 'outdated' ? ltListsHTML() + ltPastHTML() : ''}</div>`;
+}
+let ltLast = '';
+function ltPaint() { // repaint only on a change, and never while the user is typing in a field
+  if (route().r !== 'loadtest' || !$('#ltJob')) return;
+  $('#ltJob').innerHTML = ltJobHTML();
+  const key = [L.state, L.busy, !!L.job, L.past.join()].join('|');
+  if (key !== ltLast) {
+    ltLast = key;
+    const f = document.activeElement && document.activeElement.dataset.lt;
+    render();
+    const el = f && $(`[data-lt="${f}"]`); if (el) el.focus();
+  } else labelTables($('#ltJob'));
+}
+Object.assign(actions, {
+  'lt-install'() { ltInstall(); },
+  'lt-phones'() { ltSavePhones(); },
+  'lt-check'() { ltStart('check'); },
+  'lt-place'() { ltStart('place'); },
+  'lt-recheck'() { L.state = null; L.err = ''; L.loop = 0; render(); },
+  async 'lt-stop'() {
+    const run = L.job && L.job.run; if (!run) return;
+    try { const r = await ghApi(`/actions/runs/${run}/cancel`, { method: 'POST' }); if (!r.ok && r.status !== 409) throw new Error(await reelsErr(r, 'Actions: Read and write')); toast('Stopping… the orders placed so far will be listed here'); }
+    catch (e) { toast(e.message, 'error'); }
+  },
+  async 'lt-open'(el) {
+    try { const f = await ltGet(`loadtest/results/${el.dataset.id}.json`); if (!f) throw new Error('That result is gone'); L.shown = JSON.parse(f.text); ltPaint(); $('#ltJob').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    catch (e) { toast(e.message, 'error'); }
+  },
+  'lt-csv'() {
+    const r = L.shown; if (!r) return;
+    const cols = ['n', 'time', 'status', 'shopify_order', 'name', 'phone', 'address', 'city', 'state', 'pincode', 'detail'];
+    const cell = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
+    const csv = [cols.join(','), ...r.orders.map(o => cols.map(c => cell(c === 'time' ? new Date(o.at).toISOString() : o[c])).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `loadtest-${r.id}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  },
+});
+
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
   if (e.target.closest('a.ext-link')) return; // external links on cards open normally in a new tab
@@ -2580,6 +2813,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'boardSearch') { S.boardQ = el.value; filterBoard(); return; }
+  if (el.dataset && el.dataset.lt) { const k = el.dataset.lt; if (k === 'phones') L[k] = el.value; else { L.form[k] = el.value; ltKeep(); } return; }
   if (el.id === 'reelsText') { R.text = el.value; reelsCount(); return; }
   if (el.dataset && el.dataset.mf) { M.form[el.dataset.mf] = el.value; if (el.dataset.mf === 'cat') { const o = $('#moneyForm .mf-chips'); if (o) $$('.chip', o).forEach(c => c.classList.toggle('on', c.dataset.cat === el.value)); } return; }
   if (el.id === 'moneyQ') { M.q = el.value; M.limit = 80; moneyLedgerPaint(); return; }
