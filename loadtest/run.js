@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path");
 const { launch, openAndFill, valueFor, submit, formErrors, orderServerProblem, serverAnswers, sleep, StopError } = require("./cod_form");
 
-const MAX_ORDERS = 200, MAX_HOURS = 5, MAX_PHONES = 30, MAX_FAILS_IN_A_ROW = 3;
+const MAX_ORDERS = 200, MAX_HOURS = 5, MAX_FAILS_IN_A_ROW = 3;
 const JITTER = 0.4; // an order moves by up to 40% of the even gap, so the gaps differ but orders never swap places
 const env = process.env, out = env.LT_OUT;
 const read = (f) => { try { return fs.readFileSync(path.join(env.LT_DATA || __dirname, f), "utf8").replace(/^\uFEFF/, ""); } catch { throw new Error(`loadtest/${f} is missing from the data repo`); } };
@@ -26,7 +26,6 @@ function phones(text) {
     if (!list.includes(n)) list.push(n);
   }
   if (!list.length) throw new Error("phones.txt has no numbers yet. Add yours, separated by commas");
-  if (list.length > MAX_PHONES) throw new Error(`phones.txt has ${list.length} numbers; the limit is ${MAX_PHONES}`);
   return list;
 }
 

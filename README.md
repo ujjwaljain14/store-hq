@@ -79,7 +79,7 @@ Install copies the files in `loadtest/` to the data repo, which must be **privat
 
 | File | What it holds | How it's used |
 |---|---|---|
-| `loadtest/phones.txt` | your phone numbers, separated by commas (up to 30) | in turn |
+| `loadtest/phones.txt` | your phone numbers, separated by commas | in turn |
 | `loadtest/names.txt` | 600 names, one per line | picked at random |
 | `loadtest/addresses.csv` | 500 rows of `address,pincode,city,state` | in turn, from a random row |
 

@@ -2643,7 +2643,6 @@ function ltSavePhones() {
   const list = ltPhones(L.phones), bad = list.find(p => !/^(\+?91|0)?[6-9]\d{9}$/.test(p.replace(/[\s()-]/g, '')));
   if (!list.length) { toast('Add at least one phone number', 'error'); return; }
   if (bad) { toast(`“${bad}” is not a 10-digit Indian mobile number`, 'error'); return; }
-  if (list.length > 30) { toast('Use at most 30 numbers', 'error'); return; }
   ltDo('phones', async () => {
     if (!L.isPrivate) throw new Error('Your data repo is public, so your phone numbers would be too. Make it private first.');
     await ltPut('loadtest/phones.txt', list.join(', ') + '\n', 'Update load test phone numbers');
@@ -2741,7 +2740,7 @@ function ltFormHTML() {
 function ltListsHTML() {
   const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn' };
   return `<section class="card"><h3>Your lists</h3>
-    ${fld('Phone numbers, separated by commas (used in turn, up to 30)', `<textarea class="in reels-in" style="min-height:70px" data-lt="phones" inputmode="tel" spellcheck="false" placeholder="98XXXXXXXX, 91XXXXXXXX">${esc(L.phones)}</textarea>`)}
+    ${fld('Phone numbers, separated by commas (used in turn)', `<textarea class="in reels-in" style="min-height:70px" data-lt="phones" inputmode="tel" spellcheck="false" placeholder="98XXXXXXXX, 91XXXXXXXX">${esc(L.phones)}</textarea>`)}
     <p class="hint" style="margin:6px 0 0">Only your own, or from people who agreed to get the calls and messages. Saved in your private data repo.</p>
     <div class="reels-bar"><button class="btn" data-act="lt-phones" ${L.busy ? 'disabled' : ''}>${L.busy === 'phones' ? 'Saving…' : 'Save numbers'}</button></div>
     ${Object.entries(count).map(([p, c]) => `<div class="reels-bar"><span>${c}</span><a href="${reelsRepoWeb(`/edit/${encodeURIComponent(ltBranch())}/${p}`)}" target="_blank" rel="noopener">Edit on GitHub</a></div>`).join('')}</section>`;
