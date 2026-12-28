@@ -53,7 +53,7 @@ function scan(cfg) {
     }
   }
   if (!box) return null;
-  const fields = {}, required = [], unknown = [];
+  const fields = {}, unknown = [];
   for (const el of [...box.querySelectorAll(fieldSel)].filter(visible)) {
     const label = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute("aria-label") ||
       (el.closest(".es-form-group, .form-group, .field, div") || el).innerText || "";
@@ -61,7 +61,7 @@ function scan(cfg) {
     const kind = custom || kindOf(words(`${el.name} ${el.id}`)) || kindOf(words(el.placeholder)) || kindOf(words(label.slice(0, 80)));
     const title = (label.trim().split("\n")[0] || el.placeholder || el.name || el.id || "?").trim().slice(0, 60);
     const must = el.required || el.getAttribute("aria-required") === "true" || /\*/.test(label.slice(0, 80) + (el.placeholder || ""));
-    if (kind && !(kind in fields)) { fields[kind] = title; if (must) required.push(kind); el.setAttribute("data-lt", kind); }
+    if (kind && !(kind in fields)) { fields[kind] = title; el.setAttribute("data-lt", kind); }
     else if (!kind && !el.value && !/quantity|qty|coupon|discount/.test(words(`${el.name} ${el.id}`))) {
       unknown.push({ title, required: must });
     }
@@ -70,7 +70,7 @@ function scan(cfg) {
     [...box.querySelectorAll("button, [role=button]")].filter(visible)
       .find((b) => /order|buy|confirm|complete|cash on delivery/i.test(b.innerText));
   if (submit) submit.setAttribute("data-lt", "submit");
-  return { fields, required, unknown, submit: submit ? (submit.innerText || submit.value || "").trim().slice(0, 60) : "" };
+  return { fields, unknown, submit: submit ? (submit.innerText || submit.value || "").trim().slice(0, 60) : "" };
 }
 
 const formErrors = (page) => page.evaluate(() =>
@@ -107,9 +107,7 @@ async function fill(page, kind, value) {
 
 // Without a separate last name field (EasySell often has just one, named first_name) the full name goes
 // into the only name field, including the surname "Loadtest" that some tests are found by.
-// The landmark (address2) is left empty unless the form insists on it.
-const valueFor = ({ fields, required }, kind, order) =>
-  kind === "address2" && !required.includes(kind) ? "" :
+const valueFor = ({ fields }, kind, order) =>
   (kind === "name" || kind === "first_name") ? (fields.last_name ? order.first_name : order.name) : order[kind];
 
 // Keeps a record of what the page sends (POST requests only, without their contents), to explain a failure.

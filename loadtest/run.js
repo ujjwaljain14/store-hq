@@ -12,6 +12,7 @@ const env = process.env, out = env.LT_OUT, data = env.LT_DATA || __dirname;
 const MINUTE = Number(env.LT_MINUTE_MS) || 60e3; // shortened by tests only
 const read = (f) => { try { return fs.readFileSync(path.join(data, f), "utf8").replace(/^\uFEFF/, ""); } catch { throw new Error(`loadtest/${f} is missing from the data repo`); } };
 const lines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+const landmarks = () => { try { return lines(read("landmarks.txt")); } catch { return []; } }; // optional: without it the landmark stays empty
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 
@@ -139,7 +140,7 @@ async function checkPages(result) {
     let browser, page;
     try {
       checkUrl(url);
-      const order = person(place, own[0], pick(names), `${env.LT_ID}-0`);
+      const order = person(place, own[0], pick(names), pick(landmarks()), `${env.LT_ID}-0`);
       browser = await form_.launch(); page = await browser.newPage();
       const { form, timing } = await form_.openAndFill(page, { product_url: url }, order, {});
       c.warnings = (await form_.formErrors(page)).map((e) => `The form shows: “${e}”`);
@@ -156,10 +157,10 @@ async function checkPages(result) {
   }
 }
 
-function person(place, phone, name, ref) {
+function person(place, phone, name, landmark, ref) {
   const [first, ...rest] = name.split(/\s+/);
   return { name, first_name: first, last_name: rest.join(" ") || first, phone, email: `loadtest-${ref}@example.com`,
-    address: place.address, address2: place.city, city: place.city, state: place.state, pincode: place.pincode };
+    address: place.address, address2: landmark || "", city: place.city, state: place.state, pincode: place.pincode };
 }
 
 // Reserves this run's batch in the results file before any order is placed. If this run dies without reporting,
@@ -180,13 +181,13 @@ function reserve(r) {
 }
 
 async function placeOne(form_, { r, p, row }, lists) {
-  const { own, names, places } = lists, i = row.n - 1; // carries on through the lists from run to run
-  const order = person(places[(r.from + i) % places.length], own[i % own.length], pick(names), `${r.id}-${row.n}`);
-  const { name, phone, address, city, state, pincode } = order;
-  Object.assign(row, { at: Date.now(), status: "filling", shopify_order: "", name, phone, address, city, state, pincode, detail: "" });
+  const { own, names, places, landmarks: marks } = lists, i = row.n - 1; // carries on through the lists from run to run
+  const order = person(places[(r.from + i) % places.length], own[i % own.length], pick(names), pick(marks), `${r.id}-${row.n}`);
+  const { name, phone, address, address2: landmark, city, state, pincode } = order;
+  Object.assign(row, { at: Date.now(), status: "filling", shopify_order: "", name, phone, address, landmark, city, state, pincode, detail: "" });
   let browser, page, stop = false;
   try {
-    browser = await form_.launch();
+    browser = await form_.launch(); // a new Chrome for every order, closed before the gap to the next one starts
     page = await browser.newPage();
     const { timing } = await form_.openAndFill(page, { product_url: p.url }, order, {});
     const problem = rowsOf(r, p.url)[0] === row && await form_.orderServerProblem(page);
@@ -216,7 +217,7 @@ async function run() {
   if (!plan.length) return;
   let lists;
   try {
-    lists = { own: phones(read("phones.txt")), names: lines(read("names.txt")), places: addresses(read("addresses.csv")) };
+    lists = { own: phones(read("phones.txt")), names: lines(read("names.txt")), places: addresses(read("addresses.csv")), landmarks: landmarks() };
     if (!lists.names.length) throw new Error("names.txt has no names");
   } catch (e) { for (const r of tests) { r.stopped = r.stopped || e.message; save(r); } throw e; } // shown in Store HQ; ends these tests
   for (const r of tests) {

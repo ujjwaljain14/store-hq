@@ -2577,10 +2577,10 @@ checkForUpdate();
    loadtest/tests/<id>.json in the data repo. A GitHub Actions workflow there wakes every few hours, sends a small
    batch, saves loadtest/results/<id>.json and closes; it disables itself when nothing is pending, so it costs
    nothing between tests. Its sources are in this repo's loadtest/ folder; "Install" copies them to the data repo,
-   where the user's phones.txt, names.txt and addresses.csv also live (never here: this repo can be public). */
+   where the user's phones.txt, names.txt, addresses.csv and landmarks.txt also live (never here: this repo can be public). */
 const LT_WF = 'storehq-loadtest.yml', LT_WF_PATH = '.github/workflows/' + LT_WF;
 const LT_CODE = [[LT_WF_PATH, 'workflow.yml'], ['loadtest/run.js', 'run.js'], ['loadtest/cod_form.js', 'cod_form.js']]; // kept up to date
-const LT_LISTS = [['loadtest/phones.txt', 'phones.txt'], ['loadtest/names.txt', 'names.txt'], ['loadtest/addresses.csv', 'addresses.csv']]; // created once, then the user's
+const LT_LISTS = [['loadtest/phones.txt', 'phones.txt'], ['loadtest/names.txt', 'names.txt'], ['loadtest/addresses.csv', 'addresses.csv'], ['loadtest/landmarks.txt', 'landmarks.txt']]; // created once, then the user's
 const LT_CRON = /cron: '17 \*\/(\d+) \* \* \*'/;
 const LS_LT = 'storehq.loadtest.v2';
 const L = { state: null, err: '', files: {}, isPrivate: true, busy: '', phones: '', every: 3, form: { urls: '', total: '20', batch: '5', gap: '1', every: '3' }, job: null, tests: [], past: [], sending: false, shown: null, shownOpen: false, audit: null, loop: 0, loaded: 0 };
@@ -2648,7 +2648,7 @@ async function ltCheck() {
     L.phones = ltPhones(ltText('loadtest/phones.txt')).join(', ');
     L.every = Number((ltText(LT_WF_PATH).match(LT_CRON) || [])[1]) || 3;
     src[0] = ltWithHours(src[0], L.every); // the chosen hours aren't a difference
-    L.state = paths.some(p => !L.files[p]) ? 'missing' : LT_CODE.some(([p], i) => L.files[p].text !== src[i]) ? 'outdated' : 'ok';
+    L.state = !L.files[LT_WF_PATH] ? 'missing' : paths.some(p => !L.files[p]) || LT_CODE.some(([p], i) => L.files[p].text !== src[i]) ? 'outdated' : 'ok';
     await ltLoad();
   } catch (e) { L.state = 'error'; L.err = e.message; }
   L.busy = ''; ltPaint();
@@ -2821,7 +2821,7 @@ function ltOrdersTable(orders, withPage) { // newest first
     ${orders.length > 200 ? '<p class="hint">Showing the latest 200. The CSV has them all.</p>' : ''}`;
 }
 function ltCsv(orders, name) {
-  const cols = ['time', 'status', 'shopify_order', 'url', 'name', 'phone', 'address', 'city', 'state', 'pincode', 'detail', 'test'];
+  const cols = ['time', 'status', 'shopify_order', 'url', 'name', 'phone', 'address', 'landmark', 'city', 'state', 'pincode', 'detail', 'test'];
   const cell = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
   const csv = [cols.join(','), ...orders.filter(o => o.at).map(o => cols.map(c => cell(c === 'time' ? new Date(o.at).toISOString() : o[c])).join(','))].join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -2887,7 +2887,7 @@ function ltFormHTML() {
     <p class="hint" style="margin:10px 0 0">Check the forms first. Pages take turns, so more pages add little time. The batch hours apply to all running tests.</p></section>`;
 }
 function ltListsHTML() {
-  const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn' };
+  const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn', 'loadtest/landmarks.txt': ltLines(ltText('loadtest/landmarks.txt')).length + ' landmarks, picked at random' };
   return `<section class="card"><h3>Your lists</h3>
     ${fld('Phone numbers, separated by commas (used in turn)', `<textarea class="in reels-in" style="min-height:70px" data-lt="phones" inputmode="tel" spellcheck="false" placeholder="98XXXXXXXX, 91XXXXXXXX">${esc(L.phones)}</textarea>`)}
     <p class="hint" style="margin:6px 0 0">Only your own, or from people who agreed to get the calls and messages. Saved in your private data repo.</p>
@@ -2900,7 +2900,7 @@ function ltSetupHTML() {
   const c = gh.cfg(), up = L.state === 'outdated';
   return `<section class="card"><h3>${up ? 'Update needed' : 'Setup (one time)'}</h3>
     ${L.isPrivate ? '' : '<div class="banner err" style="display:block">Your data repo is public. Make it private first, or your phone numbers would be visible to everyone.</div>'}
-    <p class="hint" style="margin:0 0 10px">${up ? 'Your repo has an older version of the load test. Updating keeps your lists and any running tests.' : `This adds the workflow and your three lists to ${esc(c.owner)}/${esc(c.repo)}. Your token needs the same permissions as Reels: <b>Contents</b>, <b>Actions</b> and <b>Workflows</b>, all Read and write.`}</p>
+    <p class="hint" style="margin:0 0 10px">${up ? 'Your repo has an older version of the load test. Updating keeps your lists and any running tests.' : `This adds the workflow and your lists to ${esc(c.owner)}/${esc(c.repo)}. Your token needs the same permissions as Reels: <b>Contents</b>, <b>Actions</b> and <b>Workflows</b>, all Read and write.`}</p>
     <div class="reels-bar"><button class="btn primary" data-act="lt-install" ${L.busy || !L.isPrivate ? 'disabled' : ''}>${L.busy === 'install' ? 'Installing…' : up ? 'Update' : 'Install'}</button></div></section>`;
 }
 function ltPastHTML() {

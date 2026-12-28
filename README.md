@@ -87,11 +87,13 @@ Install copies the files in `loadtest/` to the data repo, which must be **privat
 | `loadtest/phones.txt` | your phone numbers, separated by commas | in turn |
 | `loadtest/names.txt` | 600 names, one per line | picked at random |
 | `loadtest/addresses.csv` | 500 rows of `address,pincode,city,state` | in turn, from a random row |
+| `loadtest/landmarks.txt` | 50 landmarks, one per line | picked at random, if the form has a landmark field |
 
 State and city must be spelled as in the form's own lists. The flat and house details are made up; pincodes, cities and states are real.
 
 - **Check forms** fills in each page's form without ordering. Run it first.
 - The tab shows about how many of the 2,000 free minutes a test will use before you start it.
+- Every order gets a new Chrome: it opens the page, orders and closes before the next one.
 - A page is dropped from the test if its first order fails, or 3 in a row. The other pages carry on.
 - **Order summary by page** lists every order from every test, grouped by product page, with a CSV of them all. It loads only when you click **Show summary**.
 - **Stop** ends a test before its next order. GitHub's timer can be some minutes late, and batches also go out at night.
