@@ -167,6 +167,23 @@ async function launch() {
   });
 }
 
+// Some themes carry a "speed booster" that switches off all other scripts when the browser runs on Linux, to
+// score better in Google's speed test. GitHub's servers run Linux, so the COD app would never start there.
+// Finds those scripts, so the page can be loaded again without them.
+const speedScripts = new Set(); // kept for the next orders of this run
+async function findSpeedScripts(page, scripts) {
+  const parked = await page.evaluate(() => document.querySelectorAll('script[type="text/lazyload"]').length);
+  if (!parked) return false;
+  const before = speedScripts.size;
+  for (const res of scripts) {
+    const code = await res.text().catch(() => "");
+    if (code.length < 20000 && /navigator/.test(code) && /platform/.test(code) && /Linux/.test(code) && /x86_64/.test(code)) {
+      speedScripts.add(res.url().split("?")[0] + "*");
+    }
+  }
+  return speedScripts.size > before;
+}
+
 // Loads the product page, opens the COD form and fills it in.
 async function openAndFill(page, plan, order, cfg) {
   const t = {};
@@ -175,15 +192,22 @@ async function openAndFill(page, plan, order, cfg) {
   // Blocked inside the browser, not by intercepting requests: that can leave a form's order request hanging
   const cdp = await page.target().createCDPSession();
   await cdp.send("Network.enable");
-  await cdp.send("Network.setBlockedURLs", { urls: TRACKERS.flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`]) });
+  const block = () => cdp.send("Network.setBlockedURLs", { urls: [...TRACKERS.flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`]), ...speedScripts] });
+  await block();
+  let scripts = [];
+  page.on("response", (r) => { if (r.request().resourceType() === "script" && r.ok()) scripts.push(r); });
   page.lt = watch(page);
   watchOrderServer(cdp, page.lt);
   let res;
   for (let attempt = 1; ; attempt++) {
     const t0 = Date.now();
+    scripts = [];
     res = await page.goto(plan.product_url, { waitUntil: "load", timeout: 60000 });
     t.page_ms = Date.now() - t0;
-    if (!res || ![429, 430, 503].includes(res.status())) break;
+    if (!res || ![429, 430, 503].includes(res.status())) {
+      if (attempt < 3 && await findSpeedScripts(page, scripts)) { await block(); continue; }
+      break;
+    }
     if (attempt === 3) throw new FormError(`Shopify is turning this browser away (HTTP ${res.status()}, too many requests)`);
     await sleep(Math.min(Math.max(Number(res.headers()["retry-after"]) || 30, 5), 120) * 1000); // wait as long as it asks
   }
@@ -204,7 +228,10 @@ async function openAndFill(page, plan, order, cfg) {
     }, [cfg.open_button, OPEN]);
     return h.asElement();
   }, 20000);
-  if (!button) throw new FormError("no COD button found on the product page");
+  if (!button) {
+    const parked = await page.evaluate(() => document.querySelectorAll('script[type="text/lazyload"]').length).catch(() => 0);
+    throw new FormError(parked ? "the theme's speed booster script switches the COD form off on GitHub's servers" : "no COD button found on the product page");
+  }
   if (!form) {
     await sleep(500); // let the app attach its click handler
     await button.evaluate((e) => { e.scrollIntoView({ block: "center" }); e.click(); });
