@@ -75,8 +75,8 @@ The **Load test** tab places test COD orders through your product pages' own for
 It can test several pages at once, and sends the orders in small batches so it uses few GitHub minutes.
 
 How it works: **Start test** saves the test in your **data repo** and sends the first batch. After that a GitHub Actions job
-wakes every 2, 3 or 4 hours, sends each page its next few orders 30 seconds to 2 minutes apart, saves the results and closes.
-Pages take turns, so while one waits for its gap another gets its order. When nothing is pending the job turns its own
+wakes every 2, 3 or 4 hours, sends each page its next few orders, saves the results and closes.
+Orders go in rounds: one on each page in turn, then a wait of 30 seconds to 2 minutes, then the next round. When nothing is pending the job turns its own
 schedule off, so it uses no minutes between tests. The orders are placed in a normal (not headless) Chrome on a virtual screen.
 
 Setup: open the tab and click **Install**. The token needs the same permissions as Reels.

@@ -104,7 +104,7 @@ function pendingTests() {
       const t = json(path.join(dir, `${id}.json`));
       if (!Array.isArray(t.pages) || !t.pages.length) throw new Error("the test has no product pages");
       const urls = [...new Set(t.pages.map(checkUrl))];
-      range(t.total, "Orders per page", 1, MAX_ORDERS, true); range(t.batch, "Orders per page in each run", 1, 100, true); range(t.gap, "Gap", 0.5, 10);
+      range(t.total, "Orders per page", 1, MAX_ORDERS, true); range(t.batch, "Orders per page in each run", 1, 100, true); range(t.gap, "Wait", 0.5, 10);
       if (urls.length * t.total > MAX_ORDERS) throw new Error(`a test can have at most ${MAX_ORDERS} orders in all`);
       r.batch = t.batch; r.gap = t.gap; r.asked = urls.length * t.total;
       if (!r.pages.length) r.pages = urls.map((url) => ({ url, total: t.total, stopped: "" }));
@@ -187,7 +187,7 @@ async function placeOne(form_, { r, p, row }, lists) {
   Object.assign(row, { at: Date.now(), status: "filling", shopify_order: "", name, phone, address, landmark, city, state, pincode, detail: "" });
   let browser, page, stop = false;
   try {
-    browser = await form_.launch(); // a new Chrome for every order, closed before the gap to the next one starts
+    browser = await form_.launch(); // a new Chrome for every order, closed before the next one
     page = await browser.newPage();
     const { timing } = await form_.openAndFill(page, { product_url: p.url }, order, {});
     const problem = rowsOf(r, p.url)[0] === row && await form_.orderServerProblem(page);
@@ -225,17 +225,21 @@ async function run() {
     save(r);
     await put(`results/${r.id}.json`, fs.readFileSync(statePath(r.id), "utf8"), `Load test ${r.id}: sending a batch`);
   }
-  const form_ = require("./cod_form"), due = new Map(); // page -> when it may get its next order
+  // In rounds: one order on each page, then the wait, then the next round. A page never gets two orders in a row
+  const form_ = require("./cod_form"), sent = new Set(); // pages that had their order this round
   while (plan.length && !stopping) {
-    const next = plan.reduce((a, b) => ((due.get(b.p.url) || 0) < (due.get(a.p.url) || 0) ? b : a));
-    const wait = (due.get(next.p.url) || 0) - Date.now();
-    if (Date.now() + Math.max(0, wait) - t0 > MAX_RUN) { console.log("Out of time. The rest go out in the next run."); break; }
-    if (wait > 0) await form_.sleep(wait);
+    let next = plan.find((x) => !sent.has(x.p.url)), wait = 0;
+    if (!next) { // round complete
+      next = plan[0]; sent.clear();
+      wait = next.r.gap * MINUTE * (0.9 + Math.random() * 0.2); // waits vary a little
+    }
+    if (Date.now() + wait - t0 > MAX_RUN) { console.log("Out of time. The rest go out in the next run."); break; }
+    if (wait) await form_.sleep(wait);
     // Stop in Store HQ deletes the test's file
     const gone = await api("GET", file(`tests/${next.r.id}.json`) + ref).then((f) => f === null, () => false);
     if (gone) { console.log(`Test ${next.r.id} was stopped.`); plan = plan.filter((x) => x.r !== next.r); continue; }
     plan.splice(plan.indexOf(next), 1);
-    due.set(next.p.url, Date.now() + next.r.gap * MINUTE * (0.85 + Math.random() * 0.3)); // gaps vary a little
+    sent.add(next.p.url);
     await placeOne(form_, next, lists);
     if (next.p.stopped) plan = plan.filter((x) => x.p !== next.p);
   }

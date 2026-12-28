@@ -2705,7 +2705,7 @@ function ltPages() { // { urls, bad }
 function ltPlan() { // what the settings add up to; an order takes about 20 seconds, starting a run about a minute
   const pages = ltPages().urls.length, f = L.form, total = Number(f.total), batch = Math.min(Number(f.batch), total), gap = Number(f.gap), every = Number(f.every);
   if (!pages || !(total >= 1) || !(batch >= 1)) return null;
-  const runs = Math.ceil(total / batch), perRun = Math.ceil(1 + Math.max((batch - 1) * gap + pages / 3, batch * pages / 3));
+  const runs = Math.ceil(total / batch), perRun = Math.ceil(1 + batch * pages / 3 + (batch - 1) * gap);
   return { pages, orders: pages * total, runs, perRun, minutes: runs * perRun, hours: (runs - 1) * every };
 }
 function ltPlanText() {
@@ -2881,10 +2881,10 @@ function ltFormHTML() {
     <div class="two" style="margin-top:10px">${fld('Orders per page, in all', `<input class="in" type="number" min="1" inputmode="numeric" data-lt="total" value="${esc(f.total)}">`)}
       ${fld('Orders per page, each batch', `<input class="in" type="number" min="1" max="100" inputmode="numeric" data-lt="batch" value="${esc(f.batch)}">`)}</div>
     <div class="two" style="margin-top:10px">${fld('Send a batch every', opt('every', [['2', '2 hours'], ['3', '3 hours'], ['4', '4 hours']]))}
-      ${fld('Gap between orders on a page', opt('gap', [['0.5', 'About 30 seconds'], ['1', 'About 1 minute'], ['2', 'About 2 minutes']]))}</div>
+      ${fld('Wait after each round', opt('gap', [['0.5', 'About 30 seconds'], ['1', 'About 1 minute'], ['2', 'About 2 minutes']]))}</div>
     <p id="ltPlan" style="margin:12px 0 0;font-size:13px">${esc(ltPlanText())}</p>
     <div class="reels-bar"><button class="btn" data-act="lt-check" ${off || (L.job ? 'disabled' : '')}>Check forms (no order)</button><button class="btn primary" data-act="lt-place" ${off}>${L.busy === 'start' ? 'Starting…' : 'Start test'}</button></div>
-    <p class="hint" style="margin:10px 0 0">Check the forms first. Pages take turns, so more pages add little time. The batch hours apply to all running tests.</p></section>`;
+    <p class="hint" style="margin:10px 0 0">Check the forms first. Each round places one order on every page in turn, then waits before the next round. The batch hours apply to all running tests.</p></section>`;
 }
 function ltListsHTML() {
   const count = { 'loadtest/names.txt': ltLines(ltText('loadtest/names.txt')).length + ' names, picked at random', 'loadtest/addresses.csv': Math.max(0, ltLines(ltText('loadtest/addresses.csv')).length - 1) + ' addresses, used in turn', 'loadtest/landmarks.txt': ltLines(ltText('loadtest/landmarks.txt')).length + ' landmarks, picked at random' };
